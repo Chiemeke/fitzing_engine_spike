@@ -1,0 +1,33 @@
+# Fitzing OTA: FZBC + DBC3 (Dart dynamic modules) loaders.
+#
+# Linked into iOS/Android via shell/platform/BUILD.gn → deps += [ "fitzing" ].
+
+source_set("fitzing") {
+  sources = [
+    "fzbc_interpreter.cc",
+    "fzbc_interpreter.h",
+    "fitzing_dart_module.cc",
+    "fitzing_dart_module.h",
+    "fitzing_isolate_hook.cc",
+    "fitzing_isolate_hook.h",
+    "patch_loader.cc",
+    "patch_loader.h",
+  ]
+
+  if (is_ios) {
+    sources += [ "fitzing_ios_hook.mm" ]
+    frameworks = [ "Foundation.framework" ]
+  }
+
+  if (is_android) {
+    sources += [ "fitzing_android_hook.cc" ]
+    libs = [ "log" ]
+  }
+
+  public_configs = [ "//flutter:config" ]
+
+  deps = [
+    # Allow #include "third_party/dart/runtime/include/dart_api.h"
+    "//flutter/third_party/dart/runtime:dart_api",
+  ]
+}

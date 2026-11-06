@@ -1,0 +1,7 @@
+name: spike_dbc
+description: Minimal Dart library compiled to DBC3 for Fitzing UI patch proof.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.11.0

@@ -1,0 +1,24 @@
+# Host AOT dynamic-module contract for class DBC loads (keeps dart:core Object.).
+# Top-level can-be-overridden is NOT supported by the kernel annotator
+# ("Expected instance member") — use source @pragma('dyn-module:can-be-overridden')
+# on top-level functions instead. Interface can-be-overridden is instance-only.
+#
+# Do NOT mark SpikeInstanceAnchor as extendable: that widens receiver types and
+# prevents AOT from converting describe() to a rebindable StaticCall.
+callable:
+  - library: 'dart:core'
+  - library: 'package:fitzing_engine_spike/main.dart'
+    class: 'SpikeInstanceAnchor'
+    member: 'describe'
+  - library: 'package:fitzing_engine_spike/main.dart'
+    member: 'spikeTitle'
+  - library: 'package:fitzing_engine_spike/main.dart'
+    member: 'spikeSubtitle'
+
+extendable:
+  - library: 'dart:core'
+
+can-be-overridden:
+  - library: 'package:fitzing_engine_spike/main.dart'
+    class: 'SpikeInstanceAnchor'
+    member: 'describe'

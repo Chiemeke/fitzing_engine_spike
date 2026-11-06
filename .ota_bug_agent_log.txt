@@ -1,0 +1,45 @@
+2026-11-06T00:07:09+01:00 parent: launched bug agent + status loop
+2026-11-06T00:14:17+01:00
+bug1: dispatch PatchEntryPoints alone insufficient — AOT uses PC-relative/StaticCall without FUNCTION_REG; implementing rebindable call sites + specializer guards
+2026-11-06T02:40:12+01:00 parent: flutter_framework OK; ensuring gen_snapshots
+2026-11-06T03:41:46+01:00 parent: specializer IsDynamicallyOverridden guard on cid→StaticCall path; rebuilding gen_snapshot
+2026-11-06T08:59:23+01:00 parent: specializer IsDynamicallyOverridden guard on cid→StaticCall path; rebuilding gen_snapshot
+2026-11-06T09:00:12+01:00
+bug1: compiler guards present; added arm64 EmitOptimizedStaticCall rebindable path; starting host+ios rebuild
+2026-11-06T09:05:30+01:00
+bug1: host gen_snapshot + ios Flutter.framework rebuilt 09:03; building spike
+2026-11-06T09:05:55+01:00 parent: flutter run spike release local-engine for live describe proof
+2026-11-06T09:10:02+01:00 parent: installed spike; device disconnected on launch; retrying
+2026-11-06T09:13:00+01:00 parent: subagents usage-limited; continuing live describe proof
+2026-11-06T09:13:23+01:00
+bug1: spike installed; launch denied device Locked; retrying
+2026-11-06T09:13:58+01:00
+bug1: waiting for Daniel iPhone reconnect (cable preferred); prior install present; no USB/wireless yet
+2026-11-06T09:14:28+01:00 parent: device unavailable; class DBC compiles; continuing investigation
+2026-11-06T09:15:23+01:00 parent: product DBC Color-not-found; device still down
+2026-11-06T09:16:15+01:00 parent: product DBC OK with flutter interface; waiting device
+2026-11-06T09:16:24+01:00
+bug2: class DBC compiled 802B SpikeInstancePatch.describe; spike rebuild for install when device returns
+bug3: product ios local-engine build OK 89MB Runner.app
+2026-11-06T09:17:12+01:00
+poll: device still unavailable; spike+product builds ready for install
+2026-11-06T09:19:28+01:00 bug1: Auto agent waiting device; verifying gen_snapshot_arm64 sync
+2026-11-06T09:19:53+01:00 parent: product.fitzingdbc validated import-dill OK; device still required for proofs
+2026-11-06T09:31:11+01:00 bug1: install/syslog proof aborted (device unavailable); continuing poll
+2026-11-06T09:31:17+01:00 parent: status tick — device still down; relaunched bug agent; product build ready
+2026-11-06T09:31:57+01:00 bug1: resumed; device unavailable; polling CoreDevice/USB; artifacts ready (spike 19MB, product 87MB)
+2026-11-06T09:32:06+01:00 parent: status tick — still blocked on device; class DBC is active spike asset; [OTA bugs keep going](730bd885) launched
+2026-11-06T09:34:25+01:00 parent: status tick — still blocked on device
+2026-11-06T09:38:24+01:00 parent: status tick — device check
+2026-11-06T09:39:01+01:00 poll: still unavailable; verified arm64 rebindable path + class/product DBC strings in bundles
+2026-11-06T09:42:24+01:00 parent: status tick — still blocked on device
+2026-11-06T09:43:55+01:00 DEVICE_AVAILABLE — starting spike install + syslog
+2026-11-06T09:44:18+01:00 bug1: device available wireless; flutter run spike AUTO_APPLY starting
+2026-11-06T09:44:18+01:00 parent: DEVICE_AVAILABLE — installing spike + FitzLog capture
+2026-11-06T09:45:19+01:00 bug1: trying devicectl install/launch (wireless flutter run failed)
+2026-11-06T09:46:55+01:00 bug1: spike installed OK; launch denied Locked — polling unlock
+2026-11-06T09:47:51+01:00 parent: phone plugged in — USB install + cold-start proof
+2026-11-06T09:48:41+01:00 bug2: CRASH on class DBC load — bytecode_reader.cc:1163 Unable to find function Object. in dart:core Class Object; investigating
+2026-11-06T09:50:22+01:00 parent: USB install OK; LIVE=PENDING CLASS=CHECK
+2026-11-06T09:52:28+01:00 bug2: Object. missing in AOT — rebuilding spike with --dynamic-interface keeping dart:core
+2026-11-06T09:54:05+01:00 bug2: DM spike installed; launching stage then cold-start
