@@ -61,6 +61,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/whole_app.fitzingdbc
     - assets/spike.fitzingpatch
     - assets/spike.fitzingdbc
     - assets/spike.fitzinglink
