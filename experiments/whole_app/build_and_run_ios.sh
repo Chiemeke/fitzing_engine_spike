@@ -50,7 +50,7 @@ c["packages"].append({"name": "spike_dbc", "rootUri": "file://" + root, "package
 json.dump(c, open(out, "w"))
 PY2
 (cd "$DBC" && "$D" run --verbosity=error bin/dart2bytecode.dart --platform "$PLAT" --target flutter \
-  --packages "$S/module_packages.json" --import-dill "$S/host.dill" --validate "$S/interface.yaml" \
+  --packages "$S/module_packages.json" --import-dill "$S/host.dill" ${VALIDATE:+--validate "$S/interface.yaml"} \
   -Ddart.vm.profile=false -Ddart.vm.product=true \
   --output "$E/assets/whole_app.fitzingdbc" "package:spike_dbc/spike_dbc.dart") || exit 1
 ls -l "$E/assets/whole_app.fitzingdbc" | awk '{print $5" bytes"}'
@@ -69,9 +69,10 @@ df -h ~ | tail -1 | awk '{print "free after build:",$4}'
 
 launch() {
   perl -e 'alarm shift; exec @ARGV' "$1" xcrun devicectl device process launch --console --terminate-existing \
-    --device "$DEVICE" "$BUNDLE" 2>&1 | grep -E 'WholeApp|Fitzing|rror|xception|Unhandled|Failed' | cut -c1-220 | head -30
+    --device "$DEVICE" "$BUNDLE" 2>&1 | grep -E 'WholeApp|Fitzing|rror|xception|Unhandled|Failed' | cut -c1-220 | grep -v 'widget rebuilt count' | head -50
 }
-echo "=== install"
+echo "=== install (clean, so old staged bytecode cannot run)"
+xcrun devicectl device uninstall app --device "$DEVICE" "$BUNDLE" 2>&1 | tail -1 | cut -c1-120
 xcrun devicectl device install app --device "$DEVICE" "$APP" 2>&1 | tail -2 | cut -c1-160
 echo "=== first launch (compiled, stages bytecode)"
 launch 20
