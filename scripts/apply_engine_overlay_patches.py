@@ -113,6 +113,15 @@ def patch_ios_framework_dylib(path: Path) -> str:
         flags=re.S,
     )
     if n == 0:
+        # Upstream (fresh checkout) writes the single dep on one line.
+        text2, n = re.subn(
+            r'(shared_library\("create_flutter_framework_dylib"\) \{.*?)deps = \[ ":flutter_framework_source" \]',
+            r'\1deps = [\n    ":flutter_framework_source",\n    "//flutter/shell/platform/fitzing",\n  ]',
+            text,
+            count=1,
+            flags=re.S,
+        )
+    if n == 0:
         raise SystemExit(f"failed to add fitzing dep in {path}")
     path.write_text(text2)
     return "ios BUILD.gn: linked fitzing into create_flutter_framework_dylib"
@@ -249,11 +258,14 @@ def patch_flutter_engine_mm(path: Path) -> str:
         r"- \(BOOL\)createShell:\(NSString\*\)entrypoint\n"
         r"\s+libraryURI:\(NSString\*\)libraryURI\n"
         r"\s+initialRoute:\(NSString\*\)initialRoute \{\n"
+        # 3.50+ adds main-thread/destroyed checks before the _shell guard.
+        r".*?"
         r"  if \(_shell != nullptr\) \{\n"
         r"    \[FlutterLogger logWarning:@\"This FlutterEngine was already invoked\.\"\];\n"
         r"    return NO;\n"
         r"  \}\n",
         text,
+        flags=re.S,
     )
     if not create_shell:
         raise SystemExit(f"createShell pattern not found in {path}")
