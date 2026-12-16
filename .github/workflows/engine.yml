@@ -25,8 +25,6 @@ jobs:
     timeout-minutes: 360 # GitHub's hard cap for hosted runners
     env:
       FLUTTER_VERSION: ${{ inputs.flutter_version }}
-      FITZING_ENGINE_ROOT: ${{ runner.temp }}/engine
-      FITZING_DEPOT_TOOLS: ${{ runner.temp }}/depot_tools
       NINJA_J: 3
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +34,8 @@ jobs:
 
       - name: Resolve Flutter + engine revisions
         run: |
+          echo "FITZING_ENGINE_ROOT=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
+          echo "FITZING_DEPOT_TOOLS=$RUNNER_TEMP/depot_tools" >> "$GITHUB_ENV"
           rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION^{}" | cut -f1)
           [ -n "$rev" ] || rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION" | cut -f1)
           [ -n "$rev" ] || { echo "unknown tag $FLUTTER_VERSION"; exit 1; }
