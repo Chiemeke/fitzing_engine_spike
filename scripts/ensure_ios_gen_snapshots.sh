@@ -41,7 +41,7 @@ for candidate in \
   "$IOS_OUT/clang_arm64/gen_snapshot" \
   "$HOST_OUT/artifacts_arm64/gen_snapshot_arm64"
 do
-  if [[ -x "$candidate" ]] && strings "$candidate" | grep -q 'ios_arm64'; then
+  if [[ -x "$candidate" ]] && grep -qa 'ios_arm64' "$candidate"; then
     SRC_SNAP="$candidate"
     break
   fi
@@ -59,7 +59,7 @@ cp -f "$SRC_SNAP" "$IOS_OUT/artifacts_arm64/gen_snapshot_arm64" 2>/dev/null || t
 # universal may be fat; keep a working arm64 entry Flutter finds after '.'
 if [[ -f "$IOS_OUT/universal/gen_snapshot_arm64" ]]; then
   # If universal is stale/wrong-OS, replace with thin copy (Flutter accepts it).
-  if ! strings "$IOS_OUT/universal/gen_snapshot_arm64" | grep -q 'ios_arm64'; then
+  if ! grep -qa 'ios_arm64' "$IOS_OUT/universal/gen_snapshot_arm64"; then
     cp -f "$SRC_SNAP" "$IOS_OUT/universal/gen_snapshot_arm64"
   fi
 else
@@ -80,7 +80,7 @@ if [[ -n "$hash_ios" && -n "$hash_snap" && "$hash_ios" != "$hash_snap" ]]; then
   echo "ERROR: snapshot hash mismatch — App.framework will abort on launch" >&2
   exit 1
 fi
-if ! strings "$IOS_OUT/gen_snapshot_arm64" | grep -q 'ios_arm64'; then
+if ! grep -qa 'ios_arm64' "$IOS_OUT/gen_snapshot_arm64"; then
   echo "ERROR: gen_snapshot_arm64 is not ios-targeting (saw macOS-targeting before)" >&2
   exit 1
 fi

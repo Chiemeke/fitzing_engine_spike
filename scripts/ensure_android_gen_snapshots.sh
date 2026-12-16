@@ -59,7 +59,7 @@ for candidate in \
 do
   if [[ -x "$candidate" ]]; then
     # Prefer a binary that mentions an Android target triple.
-    if strings "$candidate" | grep -qE 'android_(arm64|arm|x64)|android-arm'; then
+    if grep -qaE 'android_(arm64|arm|x64)|android-arm' "$candidate"; then
       SRC_SNAP="$candidate"
       break
     fi
