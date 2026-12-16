@@ -1,9 +1,9 @@
 // Hook stub: call from DartIsolate::Create / Run before isolate entry.
 // When a staged FZPATCH exists, cold-start loads it and runs FZBC (later: Dart IR).
 
-#include "flutter/shell/platform/fitzing/fitzing_isolate_hook.h"
+#include "flutter/shell/platform/swoop/swoop_isolate_hook.h"
 
-#include "flutter/shell/platform/fitzing/patch_loader.h"
+#include "flutter/shell/platform/swoop/patch_loader.h"
 
 #include <cstdio>
 #include <fstream>
@@ -13,11 +13,11 @@
 #include <os/log.h>
 #endif
 
-namespace fitzing {
+namespace swoop {
 namespace {
 void PatchLog(const char* msg) {
 #if defined(__APPLE__)
-  os_log(os_log_create("com.fitzing.engine", "patch"), "%{public}s", msg);
+  os_log(os_log_create("com.swoop.engine", "patch"), "%{public}s", msg);
 #else
   std::fprintf(stderr, "%s\n", msg);
 #endif
@@ -42,18 +42,18 @@ bool TryApplyStagedPatchAtColdStart(const char* staged_path,
       LoadAndRunFzpatch(buf.data(), buf.size(), nullptr, expected_engine);
   if (!result.ok) {
     char line[512];
-    std::snprintf(line, sizeof(line), "[Fitzing] patch apply failed: %s",
+    std::snprintf(line, sizeof(line), "[Swoop] patch apply failed: %s",
                   result.error.c_str());
     PatchLog(line);
     return false;
   }
   char line[512];
   std::snprintf(line, sizeof(line),
-                "[Fitzing] FZBC applied value=%lld engine=%s version=%s",
+                "[Swoop] FZBC applied value=%lld engine=%s version=%s",
                 (long long)result.fzbc.value, result.engine_revision.c_str(),
                 result.app_version.c_str());
   PatchLog(line);
   return true;
 }
 
-}  // namespace fitzing
+}  // namespace swoop

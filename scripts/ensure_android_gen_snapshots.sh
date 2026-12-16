@@ -10,11 +10,11 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
 
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
 SRC="$ROOT/src/flutter/engine/src"
-export PATH="${FITZING_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
+export PATH="${SWOOP_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
 
-ANDROID_OUT="${FITZING_ANDROID_OUT:-}"
+ANDROID_OUT="${SWOOP_ANDROID_OUT:-}"
 if [[ -z "$ANDROID_OUT" ]]; then
   if [[ -d "$SRC/out/android_release_arm64" ]]; then
     ANDROID_OUT="$SRC/out/android_release_arm64"
@@ -22,7 +22,7 @@ if [[ -z "$ANDROID_OUT" ]]; then
     ANDROID_OUT="$SRC/out/android_release"
   fi
 fi
-HOST_OUT="${FITZING_HOST_OUT:-$SRC/out/host_release_arm64}"
+HOST_OUT="${SWOOP_HOST_OUT:-$SRC/out/host_release_arm64}"
 NINJA_J="${NINJA_J:-2}"
 
 if [[ ! -d "$ANDROID_OUT" ]]; then

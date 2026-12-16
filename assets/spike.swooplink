@@ -1,0 +1,4 @@
+# aot_lib_uri|aot_fn|dbc_fn
+package:swoop_example/main.dart|spikeTitle|patchedTitle
+package:swoop_example/main.dart|spikeSubtitle|patchedSubtitle
+package:swoop_example/main.dart|SpikeInstanceAnchor.describe|patchedDescribe

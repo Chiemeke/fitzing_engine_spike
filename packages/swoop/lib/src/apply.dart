@@ -2,9 +2,8 @@ import 'dart:typed_data';
 
 import 'fzbc.dart';
 import 'fzpatch.dart';
-import 'keys.dart';
 
-/// Result of verifying + interpreting a staged `.fitzingpatch`.
+/// Result of verifying + interpreting a staged `.swoop`.
 class PatchApplyResult {
   const PatchApplyResult({
     required this.ok,
@@ -28,44 +27,44 @@ class PatchApplyResult {
 /// It proves downloaded bytecode can execute inside the store-signed
 /// interpreter without allocating executable pages.
 class PatchApplier {
-  PatchApplier({
-    this.expectedEngineRevision =
-        '425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb',
-    List<int>? publicKey,
-  }) : publicKey = publicKey ?? FitzingPatchKeys.publicKeyBytes;
+  PatchApplier({required this.expectedEngineRevision, required this.publicKey});
 
   final String expectedEngineRevision;
   final List<int> publicKey;
 
+  /// Parses and checks engine/platform/abi and the signature. Throws on failure.
+  Future<SwoopPatch> verify(
+    Uint8List bytes, {
+    SwoopPlatform? requirePlatform,
+    String? requireAbi,
+  }) async {
+    final patch = SwoopPatch.parse(bytes);
+    if (patch.engineRevision != expectedEngineRevision) {
+      throw StateError(
+        'engine mismatch: patch=${patch.engineRevision} expected=$expectedEngineRevision',
+      );
+    }
+    if (requirePlatform != null && patch.platform != requirePlatform) {
+      throw StateError('platform mismatch: ${patch.platform}');
+    }
+    if (requireAbi != null && patch.abi != requireAbi) {
+      throw StateError('abi mismatch: ${patch.abi}');
+    }
+    await patch.verifySignature(publicKey: publicKey);
+    return patch;
+  }
+
   Future<PatchApplyResult> apply(
     Uint8List patchBytes, {
-    FitzingPatchPlatform? requirePlatform,
+    SwoopPlatform? requirePlatform,
     String? requireAbi,
   }) async {
     try {
-      final patch = FitzingPatch.parse(patchBytes);
-      if (patch.engineRevision != expectedEngineRevision) {
-        return PatchApplyResult(
-          ok: false,
-          error:
-              'engine mismatch: patch=${patch.engineRevision} expected=$expectedEngineRevision',
-        );
-      }
-      if (requirePlatform != null && patch.platform != requirePlatform) {
-        return PatchApplyResult(
-          ok: false,
-          error: 'platform mismatch: ${patch.platform}',
-        );
-      }
-      if (requireAbi != null && patch.abi != requireAbi) {
-        return PatchApplyResult(
-          ok: false,
-          error: 'abi mismatch: ${patch.abi}',
-        );
-      }
-
-      await patch.verifySignature(publicKey: publicKey);
-
+      final patch = await verify(
+        patchBytes,
+        requirePlatform: requirePlatform,
+        requireAbi: requireAbi,
+      );
       final program = Fzbc.parse(patch.bytecode);
       final value = Fzbc.run(program);
       return PatchApplyResult(

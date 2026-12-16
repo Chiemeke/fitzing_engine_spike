@@ -6,7 +6,7 @@
 
 import 'dart:io';
 
-import 'package:fitzing_patch_runtime/fitzing_patch_runtime.dart';
+import 'package:swoop/swoop.dart';
 
 void main(List<String> args) {
   var out = '/tmp/spike.bc';

@@ -5,15 +5,15 @@
 set -uo pipefail
 W="$1"; S="$2"; DEVICE="$3"
 X="$(cd "$(dirname "$0")" && pwd)"
-EN="$HOME/Documents/fitzing_flutter_engine/src/flutter/engine/src"
+EN="$HOME/Documents/swoop_engine/src/flutter/engine/src"
 OUT="$EN/out/host_release_arm64"
 PLAT="$OUT/flutter_patched_sdk/platform_strong.dill"
 D="$HOME/Documents/flutter/bin/cache/dart-sdk/bin/dart"
 DBC="$EN/flutter/third_party/dart/pkg/dart2bytecode"
 SDK_PACKAGES="$EN/flutter/third_party/dart/.dart_tool/package_config.json"
 PK="$W/.dart_tool/package_config.json"
-BUNDLE=com.example.fitzing
-MODULE="$W/assets/ota/whole_app.fitzingdbc"
+BUNDLE=com.example.swoop
+MODULE="$W/assets/ota/whole_app.swoopbc"
 mkdir -p "$S"; cd "$W"
 
 gk() {
@@ -68,7 +68,7 @@ void _start() {
 @pragma('vm:entry-point')
 String patchedTitle() {
   try {
-    host.fitzingRegisterPatchedMain(_start);
+    host.swoopRegisterPatchedMain(_start);
     return 'whole app registered';
   } catch (error, stack) {
     return 'register failed: $error\n$stack';
@@ -85,7 +85,7 @@ c = json.load(open(src))
 for p in c["packages"]:
     if not p["rootUri"].startswith("file:"):
         p["rootUri"] = "file://" + os.path.normpath(os.path.join(os.path.dirname(src), p["rootUri"]))
-    if p["name"] == "fitzing":
+    if p["name"] == "swoop":
         version = p.get("languageVersion", "3.0")
 c["packages"].append({"name": "fitzing_ota", "rootUri": "file://" + root, "packageUri": "lib/", "languageVersion": version})
 json.dump(c, open(out, "w"))
@@ -103,7 +103,7 @@ flutter build ios --release \
   --local-engine=ios_release --local-engine-host=host_release_arm64 \
   --local-engine-src-path="$EN" \
   --extra-front-end-options="--dynamic-interface=$S/interface.yaml" \
-  --dart-define=FITZING_ENGINE_REVISION=425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb > "$S/build.log" 2>&1
+  --dart-define=SWOOP_ENGINE_REVISION=425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb > "$S/build.log" 2>&1
 echo "build rc=$?"; tail -12 "$S/build.log" | cut -c1-200
 APP="$W/build/ios/iphoneos/Runner.app"
 [[ -d "$APP" ]] || exit 1
@@ -112,7 +112,7 @@ echo "App binary: $(ls -l "$APP/Frameworks/App.framework/App" | awk '{print $5}'
 launch() {
   perl -e 'alarm shift; exec @ARGV' "$1" xcrun devicectl device process launch --console --terminate-existing \
     --device "$DEVICE" "$BUNDLE" > "$S/$2.log" 2>&1
-  grep -E 'WholeApp|\[Fitzing\] (loading|Dart bytecode)|Unhandled|Exception|FATAL|Failed to' "$S/$2.log" \
+  grep -E 'WholeApp|\[Swoop\] (loading|Dart bytecode)|Unhandled|Exception|FATAL|Failed to' "$S/$2.log" \
     | grep -v 'provisioning paramter' | sed -E 's#/var/mobile/[^ ]*/##' | cut -c1-230 | head -30
 }
 echo "=== install"; xcrun devicectl device install app --device "$DEVICE" "$APP" 2>&1 | tail -1 | cut -c1-120

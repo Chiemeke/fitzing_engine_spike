@@ -24,7 +24,7 @@ bug3: product ios local-engine build OK 89MB Runner.app
 2026-11-06T09:17:12+01:00
 poll: device still unavailable; spike+product builds ready for install
 2026-11-06T09:19:28+01:00 bug1: Auto agent waiting device; verifying gen_snapshot_arm64 sync
-2026-11-06T09:19:53+01:00 parent: product.fitzingdbc validated import-dill OK; device still required for proofs
+2026-11-06T09:19:53+01:00 parent: product.swoopbc validated import-dill OK; device still required for proofs
 2026-11-06T09:31:11+01:00 bug1: install/syslog proof aborted (device unavailable); continuing poll
 2026-11-06T09:31:17+01:00 parent: status tick — device still down; relaunched bug agent; product build ready
 2026-11-06T09:31:57+01:00 bug1: resumed; device unavailable; polling CoreDevice/USB; artifacts ready (spike 19MB, product 87MB)

@@ -1,5 +1,5 @@
-name: fitzing_patch_runtime
-description: FZPATCH1 parse/verify and FZBC1 JIT-free interpreter for Fitzing OTA spike.
+name: swoop
+description: "Swoop: self-hosted over-the-air updates for Flutter (signed patches, static manifest)."
 publish_to: "none"
 version: 0.1.0
 

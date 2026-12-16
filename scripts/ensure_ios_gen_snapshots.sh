@@ -9,12 +9,12 @@
 # (target out dir), NOT host_release alone.
 set -euo pipefail
 
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
 SRC="$ROOT/src/flutter/engine/src"
-export PATH="${FITZING_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
+export PATH="${SWOOP_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
 
-IOS_OUT="${FITZING_IOS_OUT:-$SRC/out/ios_release}"
-HOST_OUT="${FITZING_HOST_OUT:-$SRC/out/host_release_arm64}"
+IOS_OUT="${SWOOP_IOS_OUT:-$SRC/out/ios_release}"
+HOST_OUT="${SWOOP_HOST_OUT:-$SRC/out/host_release_arm64}"
 NINJA_J="${NINJA_J:-2}"
 
 if [[ ! -d "$IOS_OUT" ]]; then

@@ -1,4 +1,4 @@
-# Build the Fitzing-patched Flutter engine for one stable Flutter release and
+# Build the Swoop-patched Flutter engine for one stable Flutter release and
 # publish it as GitHub Release `engine-<version>`. Free on public repos.
 # The runner downloads Flutter + engine deps itself; nothing comes from your machines.
 name: engine
@@ -34,18 +34,18 @@ jobs:
 
       - name: Resolve Flutter + engine revisions
         run: |
-          echo "FITZING_ENGINE_ROOT=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
-          echo "FITZING_DEPOT_TOOLS=$RUNNER_TEMP/depot_tools" >> "$GITHUB_ENV"
+          echo "SWOOP_ENGINE_ROOT=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
+          echo "SWOOP_DEPOT_TOOLS=$RUNNER_TEMP/depot_tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH" # ninja for the host-tools step
           rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION^{}" | cut -f1)
           [ -n "$rev" ] || rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION" | cut -f1)
           [ -n "$rev" ] || { echo "unknown tag $FLUTTER_VERSION"; exit 1; }
           engine=$(curl -fsSL "https://raw.githubusercontent.com/flutter/flutter/$rev/bin/internal/engine.version" | tr -d '[:space:]')
-          echo "FITZING_FLUTTER_REVISION=$rev" >> "$GITHUB_ENV"
-          echo "FITZING_ENGINE_REVISION=$engine" >> "$GITHUB_ENV"
+          echo "SWOOP_FLUTTER_REVISION=$rev" >> "$GITHUB_ENV"
+          echo "SWOOP_ENGINE_REVISION=$engine" >> "$GITHUB_ENV"
           echo "flutter $FLUTTER_VERSION = $rev, engine $engine"
 
-      - name: Sync engine sources + apply Fitzing patches
+      - name: Sync engine sources + apply Swoop patches
         run: ./scripts/sync_engine.sh
 
       - name: Disk after sync
@@ -56,23 +56,23 @@ jobs:
 
       - name: Build host engine tools
         run: |
-          cd "$FITZING_ENGINE_ROOT/src/flutter/engine/src"
+          cd "$SWOOP_ENGINE_ROOT/src/flutter/engine/src"
           # gn for host_release_arm64 was configured by build_*_local_engine.sh (ensure script).
           ninja -C out/host_release_arm64 -j"$NINJA_J" dart_sdk flutter_patched_sdk vm_platform.dill gen_snapshot sky_engine
 
       - name: Build standalone dart2bytecode
         run: |
-          engine_dart="$FITZING_ENGINE_ROOT/src/flutter/engine/src/out/host_release_arm64/dart-sdk/bin/dart"
-          cd "$FITZING_ENGINE_ROOT/src/flutter/engine/src/flutter/third_party/dart/pkg/dart2bytecode"
+          engine_dart="$SWOOP_ENGINE_ROOT/src/flutter/engine/src/out/host_release_arm64/dart-sdk/bin/dart"
+          cd "$SWOOP_ENGINE_ROOT/src/flutter/engine/src/flutter/third_party/dart/pkg/dart2bytecode"
           "$engine_dart" pub get
           mkdir -p "$RUNNER_TEMP/dart2bytecode/bin"
           "$engine_dart" compile exe bin/dart2bytecode.dart -o "$RUNNER_TEMP/dart2bytecode/bin/dart2bytecode"
-          echo "FITZING_DART2BYTECODE=$RUNNER_TEMP/dart2bytecode/bin/dart2bytecode" >> "$GITHUB_ENV"
+          echo "SWOOP_DART2BYTECODE=$RUNNER_TEMP/dart2bytecode/bin/dart2bytecode" >> "$GITHUB_ENV"
 
       - name: Package
         run: |
-          name="fitzing-engine-$FLUTTER_VERSION-${{ matrix.platform }}-$FITZING_ENGINE_REVISION.tar.gz"
-          ./scripts/package_engine.sh "$FITZING_ENGINE_ROOT/src/flutter/engine/src" ${{ matrix.platform }} "$RUNNER_TEMP/$name"
+          name="swoop-engine-$FLUTTER_VERSION-${{ matrix.platform }}-$SWOOP_ENGINE_REVISION.tar.gz"
+          ./scripts/package_engine.sh "$SWOOP_ENGINE_ROOT/src/flutter/engine/src" ${{ matrix.platform }} "$RUNNER_TEMP/$name"
           echo "ASSET=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
 
       - name: Publish to release engine-${{ inputs.flutter_version }}
@@ -81,6 +81,6 @@ jobs:
         run: |
           tag="engine-$FLUTTER_VERSION"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" \
-            --title "Fitzing engine for Flutter $FLUTTER_VERSION" \
-            --notes "Engine revision $FITZING_ENGINE_REVISION" || true
+            --title "Swoop engine for Flutter $FLUTTER_VERSION" \
+            --notes "Engine revision $SWOOP_ENGINE_REVISION" || true
           gh release upload "$tag" "$ASSET" --clobber

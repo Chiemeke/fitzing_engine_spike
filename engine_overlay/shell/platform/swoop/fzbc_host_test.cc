@@ -28,8 +28,8 @@ static std::vector<uint8_t> EmitSpike() {
 
 int main() {
   auto bytes = EmitSpike();
-  auto r = fitzing::RunFzbc(bytes.data(), bytes.size());
-  if (!r.ok || r.value != fitzing::kFzbcSpikeAnswer) {
+  auto r = swoop::RunFzbc(bytes.data(), bytes.size());
+  if (!r.ok || r.value != swoop::kFzbcSpikeAnswer) {
     std::fprintf(stderr, "FAIL ok=%d value=%lld err=%s\n", r.ok,
                  (long long)r.value, r.error.c_str());
     return 1;

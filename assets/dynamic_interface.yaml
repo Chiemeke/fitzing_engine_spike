@@ -7,18 +7,18 @@
 # prevents AOT from converting describe() to a rebindable StaticCall.
 callable:
   - library: 'dart:core'
-  - library: 'package:fitzing_engine_spike/main.dart'
+  - library: 'package:swoop_example/main.dart'
     class: 'SpikeInstanceAnchor'
     member: 'describe'
-  - library: 'package:fitzing_engine_spike/main.dart'
+  - library: 'package:swoop_example/main.dart'
     member: 'spikeTitle'
-  - library: 'package:fitzing_engine_spike/main.dart'
+  - library: 'package:swoop_example/main.dart'
     member: 'spikeSubtitle'
 
 extendable:
   - library: 'dart:core'
 
 can-be-overridden:
-  - library: 'package:fitzing_engine_spike/main.dart'
+  - library: 'package:swoop_example/main.dart'
     class: 'SpikeInstanceAnchor'
     member: 'describe'

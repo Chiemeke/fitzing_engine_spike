@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Align local-engine Android Maven POM/metadata artifact versions with the
-# Flutter SDK engine.stamp (and Fitzing pin). Required because gn
+# Flutter SDK engine.stamp (and Swoop pin). Required because gn
 # --no-dart-version-git-info stamps engine_version with the framework hash
 # (e.g. db50e201…), while flutter_contacts and Flutter's cache use
 # bin/cache/engine.stamp (425cfb54…). Mismatch → assembleRelease cannot
 # resolve io.flutter:flutter_embedding_release.
 set -euo pipefail
 
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
 SRC="$ROOT/src/flutter/engine/src"
 FLUTTER_SDK="${FLUTTER_ROOT:-$HOME/Documents/flutter}"
-REV="${FITZING_ENGINE_REVISION:-}"
+REV="${SWOOP_ENGINE_REVISION:-}"
 if [[ -z "$REV" && -f "$FLUTTER_SDK/bin/cache/engine.stamp" ]]; then
   REV="$(tr -d '[:space:]' < "$FLUTTER_SDK/bin/cache/engine.stamp")"
 fi

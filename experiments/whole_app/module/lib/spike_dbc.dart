@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:fitzing_engine_spike/whole_app_main.dart';
+import 'package:swoop_example/whole_app_main.dart';
 import 'package:flutter/material.dart';
 
 class PatchedCounter extends StatefulWidget {
@@ -91,7 +91,7 @@ void appMain() {
 @pragma('vm:entry-point')
 String patchedTitle() {
   try {
-    fitzingRegisterPatchedMain(appMain);
+    swoopRegisterPatchedMain(appMain);
     return 'whole app registered';
   } catch (error, stack) {
     return 'register failed: $error\n$stack';

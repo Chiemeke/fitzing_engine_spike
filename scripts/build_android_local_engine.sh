@@ -2,10 +2,10 @@
 # Build Android release engine after a successful monorepo sync_engine.sh.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
 MONO="$ROOT/src/flutter"
 SRC="$MONO/engine/src"
-export PATH="${FITZING_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
+export PATH="${SWOOP_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
 export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 
@@ -22,7 +22,7 @@ fi
 OVERLAY="$SCRIPT_DIR/../engine_overlay"
 PATCHER="$SCRIPT_DIR/apply_engine_overlay_patches.py"
 rsync -a "$OVERLAY/" "$SRC/flutter/"
-echo "==> applying Fitzing source patches (BUILD.gn + flutter_main / shell_holder)"
+echo "==> applying Swoop source patches (BUILD.gn + flutter_main / shell_holder)"
 python3 "$PATCHER" "$SRC/flutter"
 
 # Xcode SDK symlinks still needed on Darwin hosts for host_toolchain pieces.

@@ -1,8 +1,8 @@
-#include "flutter/shell/platform/fitzing/fzbc_interpreter.h"
+#include "flutter/shell/platform/swoop/fzbc_interpreter.h"
 
 #include <cstring>
 
-namespace fitzing {
+namespace swoop {
 namespace {
 
 constexpr uint8_t kMagic[] = {'F', 'Z', 'B', 'C', '1'};
@@ -151,4 +151,4 @@ FzbcResult RunFzbc(const uint8_t* data, size_t len) {
   return out;
 }
 
-}  // namespace fitzing
+}  // namespace swoop

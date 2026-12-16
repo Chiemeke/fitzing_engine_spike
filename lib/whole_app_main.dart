@@ -13,7 +13,7 @@ void Function()? _patchedMain;
 
 @pragma('vm:entry-point')
 @pragma('dyn-module:callable')
-void fitzingRegisterPatchedMain(void Function() entry) {
+void swoopRegisterPatchedMain(void Function() entry) {
   _patchedMain = entry;
 }
 
@@ -40,8 +40,8 @@ Future<void> main() async {
 
 Future<void> _stageBytecode() async {
   final dir = await getApplicationSupportDirectory();
-  final data = await rootBundle.load('assets/whole_app.fitzingdbc');
-  await File('${dir.path}/staged.fitzingdbc').writeAsBytes(
+  final data = await rootBundle.load('assets/whole_app.swoopbc');
+  await File('${dir.path}/staged.swoopbc').writeAsBytes(
     data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     flush: true,
   );

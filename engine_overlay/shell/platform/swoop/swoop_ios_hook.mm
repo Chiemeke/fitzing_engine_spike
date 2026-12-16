@@ -1,11 +1,11 @@
-// iOS Fitzing cold-start + root-isolate hooks (spike + product apps).
+// iOS Swoop cold-start + root-isolate hooks (spike + product apps).
 #import <Foundation/Foundation.h>
 
 #include <atomic>
 #include <string>
 
-#include "flutter/shell/platform/fitzing/fitzing_dart_module.h"
-#include "flutter/shell/platform/fitzing/fitzing_isolate_hook.h"
+#include "flutter/shell/platform/swoop/swoop_dart_module.h"
+#include "flutter/shell/platform/swoop/swoop_isolate_hook.h"
 
 namespace {
 
@@ -39,34 +39,34 @@ NSArray<NSString*>* SupportRoots() {
 
 }  // namespace
 
-extern "C" void FitzingTryApplyStagedPatchOnIOS() {
+extern "C" void SwoopTryApplyStagedPatchOnIOS() {
   @autoreleasepool {
     if (g_fzbc_once.test_and_set()) {
       return;
     }
     NSArray<NSString*>* roots = SupportRoots();
     if (roots.count == 0) {
-      NSLog(@"[Fitzing] no Application Support path");
+      NSLog(@"[Swoop] no Application Support path");
       return;
     }
 
     for (NSString* root in roots) {
       NSString* path =
-          [root stringByAppendingPathComponent:@"staged.fitzingpatch"];
+          [root stringByAppendingPathComponent:@"staged.swoop"];
       if (![[NSFileManager defaultManager] fileExistsAtPath:path]) {
         continue;
       }
-      NSLog(@"[Fitzing] trying staged patch at %@", path);
-      const bool ok = fitzing::TryApplyStagedPatchAtColdStart(
+      NSLog(@"[Swoop] trying staged patch at %@", path);
+      const bool ok = swoop::TryApplyStagedPatchAtColdStart(
           path.fileSystemRepresentation, kExpectedEngine);
-      NSLog(@"[Fitzing] cold-start apply %@", ok ? @"OK" : @"FAILED");
+      NSLog(@"[Swoop] cold-start apply %@", ok ? @"OK" : @"FAILED");
       return;
     }
-    NSLog(@"[Fitzing] no staged.fitzingpatch under %@", roots.firstObject);
+    NSLog(@"[Swoop] no staged.swoop under %@", roots.firstObject);
   }
 }
 
-extern "C" void FitzingOnRootIsolateCreated() {
+extern "C" void SwoopOnRootIsolateCreated() {
   @autoreleasepool {
     if (g_dbc_once.test_and_set()) {
       return;
@@ -74,22 +74,22 @@ extern "C" void FitzingOnRootIsolateCreated() {
     NSArray<NSString*>* roots = SupportRoots();
     for (NSString* root in roots) {
       NSString* dbc =
-          [root stringByAppendingPathComponent:@"staged.fitzingdbc"];
+          [root stringByAppendingPathComponent:@"staged.swoopbc"];
       if (![[NSFileManager defaultManager] fileExistsAtPath:dbc]) {
         continue;
       }
       NSString* titleOut =
-          [root stringByAppendingPathComponent:@"fitzing_patched_title.txt"];
-      NSLog(@"[Fitzing] loading Dart bytecode %@", dbc);
+          [root stringByAppendingPathComponent:@"swoop_patched_title.txt"];
+      NSLog(@"[Swoop] loading Dart bytecode %@", dbc);
       std::string err;
-      const bool ok = fitzing::TryLoadStagedDartBytecode(
+      const bool ok = swoop::TryLoadStagedDartBytecode(
           dbc.fileSystemRepresentation, titleOut.fileSystemRepresentation,
           &err);
       NSString* errFile =
-          [root stringByAppendingPathComponent:@"fitzing_dbc_error.txt"];
+          [root stringByAppendingPathComponent:@"swoop_dbc_error.txt"];
       if (ok) {
         [[NSFileManager defaultManager] removeItemAtPath:errFile error:nil];
-        NSLog(@"[Fitzing] Dart bytecode apply OK");
+        NSLog(@"[Swoop] Dart bytecode apply OK");
       } else {
         NSString* detail = err.empty()
                                ? @"(no detail)"
@@ -98,10 +98,10 @@ extern "C" void FitzingOnRootIsolateCreated() {
                  atomically:YES
                    encoding:NSUTF8StringEncoding
                       error:nil];
-        NSLog(@"[Fitzing] Dart bytecode apply FAILED: %@", detail);
+        NSLog(@"[Swoop] Dart bytecode apply FAILED: %@", detail);
       }
       return;
     }
-    NSLog(@"[Fitzing] no staged.fitzingdbc (UI interpreter idle)");
+    NSLog(@"[Swoop] no staged.swoopbc (UI interpreter idle)");
   }
 }

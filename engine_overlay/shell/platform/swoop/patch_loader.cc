@@ -1,9 +1,9 @@
-#include "flutter/shell/platform/fitzing/patch_loader.h"
+#include "flutter/shell/platform/swoop/patch_loader.h"
 
 #include <cstring>
 #include <string>
 
-namespace fitzing {
+namespace swoop {
 namespace {
 
 constexpr char kMagic[] = "FZPATCH1";
@@ -91,4 +91,4 @@ PatchLoadResult LoadAndRunFzpatch(const uint8_t* data,
   return out;
 }
 
-}  // namespace fitzing
+}  // namespace swoop

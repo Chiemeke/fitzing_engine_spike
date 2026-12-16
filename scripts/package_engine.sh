@@ -4,13 +4,13 @@
 #     --local-engine-src-path=<extracted dir>
 # and for dart2bytecode. Ships no engine source.
 # Usage: package_engine.sh <engine_src> <ios|android> <out.tar.gz>
-# Needs FITZING_DART2BYTECODE=<standalone dart2bytecode exe>.
+# Needs SWOOP_DART2BYTECODE=<standalone dart2bytecode exe>.
 set -euo pipefail
 
 ENGINE_SRC="$1"
 PLATFORM="$2"
 OUT="$3"
-DART2BYTECODE="${FITZING_DART2BYTECODE:?set FITZING_DART2BYTECODE to the dart2bytecode exe}"
+DART2BYTECODE="${SWOOP_DART2BYTECODE:?set SWOOP_DART2BYTECODE to the dart2bytecode exe}"
 
 cd "$ENGINE_SRC"
 
@@ -51,10 +51,10 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/bin"
 cp "$DART2BYTECODE" "$stage/bin/dart2bytecode"
-cat > "$stage/fitzing-engine.json" <<EOF
+cat > "$stage/swoop-engine.json" <<EOF
 {
   "flutter_version": "${FLUTTER_VERSION:-unknown}",
-  "engine_revision": "${FITZING_ENGINE_REVISION:-unknown}",
+  "engine_revision": "${SWOOP_ENGINE_REVISION:-unknown}",
   "platform": "$PLATFORM",
   "target_out": "$target",
   "host_out": "$host"
@@ -62,5 +62,5 @@ cat > "$stage/fitzing-engine.json" <<EOF
 EOF
 
 # -h stores the bytes behind any symlink (e.g. gen_snapshot_arm64) instead of a dangling link.
-tar -chzf "$OUT" "${items[@]}" -C "$stage" bin fitzing-engine.json
+tar -chzf "$OUT" "${items[@]}" -C "$stage" bin swoop-engine.json
 ls -lh "$OUT"

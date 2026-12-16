@@ -4,13 +4,11 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 
-import 'keys.dart';
-
-/// Binary `.fitzingpatch` (FZPATCH1) — matches Nest `fitzing-patch-format.ts`.
-class FitzingPatch {
+/// Binary `.swoop` (FZPATCH1) — matches Nest `fitzing-patch-format.ts`.
+class SwoopPatch {
   static final magic = ascii.encode('FZPATCH1');
 
-  FitzingPatch({
+  SwoopPatch({
     required this.engineRevision,
     required this.appVersion,
     required this.platform,
@@ -24,7 +22,7 @@ class FitzingPatch {
 
   final String engineRevision;
   final String appVersion;
-  final FitzingPatchPlatform platform;
+  final SwoopPlatform platform;
   final String abi;
   final String channel;
   final Uint8List bytecodeSha256;
@@ -34,7 +32,7 @@ class FitzingPatch {
   /// Bytes covered by ed25519: magic … bytecode (excludes signature).
   final Uint8List signedBytes;
 
-  static FitzingPatch parse(Uint8List buffer) {
+  static SwoopPatch parse(Uint8List buffer) {
     if (buffer.length < 8) {
       throw FormatException('Patch too small');
     }
@@ -54,8 +52,8 @@ class FitzingPatch {
     }
     final platformByte = buffer[o++];
     final platform = switch (platformByte) {
-      1 => FitzingPatchPlatform.ios,
-      2 => FitzingPatchPlatform.android,
+      1 => SwoopPlatform.ios,
+      2 => SwoopPlatform.android,
       _ => throw FormatException('Unknown platform byte $platformByte'),
     };
     final abi = _readString(buffer, o);
@@ -85,7 +83,7 @@ class FitzingPatch {
       }
     }
 
-    return FitzingPatch(
+    return SwoopPatch(
       engineRevision: engine.value,
       appVersion: version.value,
       platform: platform,
@@ -98,10 +96,9 @@ class FitzingPatch {
     );
   }
 
-  Future<void> verifySignature({List<int>? publicKey}) async {
-    final keyBytes = publicKey ?? FitzingPatchKeys.publicKeyBytes;
+  Future<void> verifySignature({required List<int> publicKey}) async {
     final algo = Ed25519();
-    final key = SimplePublicKey(keyBytes, type: KeyPairType.ed25519);
+    final key = SimplePublicKey(publicKey, type: KeyPairType.ed25519);
     final ok = await algo.verify(
       signedBytes,
       signature: Signature(signature, publicKey: key),
@@ -122,11 +119,8 @@ class FitzingPatch {
     if (end > buffer.length) {
       throw FormatException('Truncated string');
     }
-    return (
-      value: utf8.decode(buffer.sublist(start, end)),
-      next: end,
-    );
+    return (value: utf8.decode(buffer.sublist(start, end)), next: end);
   }
 }
 
-enum FitzingPatchPlatform { ios, android }
+enum SwoopPlatform { ios, android }

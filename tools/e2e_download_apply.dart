@@ -4,14 +4,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:fitzing_patch_runtime/fitzing_patch_runtime.dart';
+import 'package:swoop/swoop.dart';
 
 Future<void> main(List<String> args) async {
   final base = args.isNotEmpty ? args.first : 'http://127.0.0.1:3000';
+  const engineRevision = '425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb';
+  const publicKeyHex =
+      'fa6f0bb542dfd0b5948871562b0112838718f162305564ba84e337e3c4ef254e';
   final uri = Uri.parse('$base/app/patches/check').replace(queryParameters: {
     'platform': 'ios',
     'appVersion': '1.0.0+1',
-    'engineRevision': '425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb',
+    'engineRevision': engineRevision,
     'abi': 'arm64',
     'channel': 'stable',
     'installId': 'host-e2e-${DateTime.now().millisecondsSinceEpoch}',
@@ -48,9 +51,12 @@ Future<void> main(List<String> args) async {
       exit(3);
     }
 
-    final apply = await PatchApplier().apply(
+    final apply = await PatchApplier(
+      expectedEngineRevision: engineRevision,
+      publicKey: SwoopKeys.fromHex(publicKeyHex),
+    ).apply(
       Uint8List.fromList(bytes),
-      requirePlatform: FitzingPatchPlatform.ios,
+      requirePlatform: SwoopPlatform.ios,
       requireAbi: 'arm64',
     );
     if (!apply.ok || apply.value != Fzbc.expectedAnswer) {
@@ -58,7 +64,7 @@ Future<void> main(List<String> args) async {
       exit(4);
     }
     stdout.writeln(
-      'FITZING_E2E_HOST_PASS id=${p['id']} value=${apply.value} '
+      'SWOOP_E2E_HOST_PASS id=${p['id']} value=${apply.value} '
       'bytes=${bytes.length} sha=$expectedSha',
     );
   } finally {

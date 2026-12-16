@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// Minimal Fitzing bytecode (FZBC1) — JIT-free stack machine.
+/// Minimal Swoop bytecode (FZBC1) — JIT-free stack machine.
 ///
 /// Spike goal: execute one pure function from downloaded bytes with no
 /// executable-page allocation. This is not yet a full Dart VM interpreter;
@@ -111,7 +111,9 @@ class Fzbc {
         case opDrop:
           _pop(stack);
         default:
-          throw FormatException('Unknown FZBC opcode 0x${op.toRadixString(16)}');
+          throw FormatException(
+            'Unknown FZBC opcode 0x${op.toRadixString(16)}',
+          );
       }
     }
     throw StateError('FZBC fell off end without RET');

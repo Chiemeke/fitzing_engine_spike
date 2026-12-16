@@ -1,26 +1,26 @@
-# Fitzing OTA: FZBC + DBC3 (Dart dynamic modules) loaders.
+# Swoop OTA: FZBC + DBC3 (Dart dynamic modules) loaders.
 #
-# Linked into iOS/Android via shell/platform/BUILD.gn → deps += [ "fitzing" ].
+# Linked into iOS/Android via shell/platform/BUILD.gn → deps += [ "swoop" ].
 
-source_set("fitzing") {
+source_set("swoop") {
   sources = [
     "fzbc_interpreter.cc",
     "fzbc_interpreter.h",
-    "fitzing_dart_module.cc",
-    "fitzing_dart_module.h",
-    "fitzing_isolate_hook.cc",
-    "fitzing_isolate_hook.h",
+    "swoop_dart_module.cc",
+    "swoop_dart_module.h",
+    "swoop_isolate_hook.cc",
+    "swoop_isolate_hook.h",
     "patch_loader.cc",
     "patch_loader.h",
   ]
 
   if (is_ios) {
-    sources += [ "fitzing_ios_hook.mm" ]
+    sources += [ "swoop_ios_hook.mm" ]
     frameworks = [ "Foundation.framework" ]
   }
 
   if (is_android) {
-    sources += [ "fitzing_android_hook.cc" ]
+    sources += [ "swoop_android_hook.cc" ]
     libs = [ "log" ]
   }
 

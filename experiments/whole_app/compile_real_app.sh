@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Compile-only check: can the real app's lib/ become one bytecode module?
 # The host is Flutter plus every third-party package the app imports. The
-# module is all of package:fitzing. Writes only to <work-dir>.
+# module is all of package:swoop. Writes only to <work-dir>.
 # Usage: compile_real_app.sh <work-dir> [app-root]
 set -uo pipefail
 S="$1"; APP="${2:-$HOME/Documents/fitzing_mobile_app}"
 X="$(cd "$(dirname "$0")" && pwd)"
-EN="$HOME/Documents/fitzing_flutter_engine/src/flutter/engine/src"
+EN="$HOME/Documents/swoop_engine/src/flutter/engine/src"
 OUT="$EN/out/host_release_arm64"
 PLAT="$OUT/flutter_patched_sdk/platform_strong.dill"
 PK="$APP/.dart_tool/package_config.json"
@@ -61,10 +61,10 @@ START=$(date +%s)
 (cd "$DBC" && "$D" run --verbosity=error bin/dart2bytecode.dart --platform "$PLAT" --target flutter \
   --packages "$PK" --import-dill "$S/deps.dill" --validate "$S/interface.yaml" \
   -Ddart.vm.profile=false -Ddart.vm.product=true \
-  --output "$S/app.fitzingdbc" "$APP/lib/main.dart") > "$S/module.log" 2>&1
+  --output "$S/app.swoopbc" "$APP/lib/main.dart") > "$S/module.log" 2>&1
 echo "rc=$?  seconds=$(( $(date +%s) - START ))"
-ls -l "$S/app.fitzingdbc" 2>/dev/null | awk '{print $5" bytes"}'
-[[ -f "$S/app.fitzingdbc" ]] && echo "gzipped: $(gzip -9c "$S/app.fitzingdbc" | wc -c | tr -d ' ') bytes"
+ls -l "$S/app.swoopbc" 2>/dev/null | awk '{print $5" bytes"}'
+[[ -f "$S/app.swoopbc" ]] && echo "gzipped: $(gzip -9c "$S/app.swoopbc" | wc -c | tr -d ' ') bytes"
 echo "error lines: $(grep -c ' Error: ' "$S/module.log")"
 echo "--- errors by kind"
 grep ' Error: ' "$S/module.log" | sed -E "s/^.* Error: //; s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -25 | cut -c1-170

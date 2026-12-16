@@ -1,5 +1,5 @@
 name: spike_dbc
-description: Minimal Dart library compiled to DBC3 for Fitzing UI patch proof.
+description: Minimal Dart library compiled to DBC3 for Swoop UI patch proof.
 version: 0.0.1
 publish_to: none
 

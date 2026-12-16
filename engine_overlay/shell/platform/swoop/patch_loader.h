@@ -1,14 +1,14 @@
 // Cold-start loader: verify FZPATCH1 + ed25519, hand bytecode to FZBC / Dart VM.
-#ifndef FLUTTER_SHELL_PLATFORM_FITZING_PATCH_LOADER_H_
-#define FLUTTER_SHELL_PLATFORM_FITZING_PATCH_LOADER_H_
+#ifndef FLUTTER_SHELL_PLATFORM_SWOOP_PATCH_LOADER_H_
+#define FLUTTER_SHELL_PLATFORM_SWOOP_PATCH_LOADER_H_
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include "flutter/shell/platform/fitzing/fzbc_interpreter.h"
+#include "flutter/shell/platform/swoop/fzbc_interpreter.h"
 
-namespace fitzing {
+namespace swoop {
 
 struct PatchLoadResult {
   bool ok = false;
@@ -25,6 +25,6 @@ PatchLoadResult LoadAndRunFzpatch(const uint8_t* data,
                                   const uint8_t* public_key_32,
                                   const char* expected_engine_revision);
 
-}  // namespace fitzing
+}  // namespace swoop
 
-#endif  // FLUTTER_SHELL_PLATFORM_FITZING_PATCH_LOADER_H_
+#endif  // FLUTTER_SHELL_PLATFORM_SWOOP_PATCH_LOADER_H_

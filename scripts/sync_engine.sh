@@ -2,21 +2,21 @@
 # Sync Flutter engine at the monorepo pin (Flutter 3.41.6 / engine 425cfb54…).
 #
 # Correct layout (Flutter monorepo + standard.gclient name: "."):
-#   $FITZING_ENGINE_ROOT/src/flutter                 ← flutter/flutter @ pin
-#   $FITZING_ENGINE_ROOT/src/flutter/engine/src/…    ← gn root + third_party
+#   $SWOOP_ENGINE_ROOT/src/flutter                 ← flutter/flutter @ pin
+#   $SWOOP_ENGINE_ROOT/src/flutter/engine/src/…    ← gn root + third_party
 #
-# Do NOT put .gclient at $FITZING_ENGINE_ROOT with name "src/flutter" — that
+# Do NOT put .gclient at $SWOOP_ENGINE_ROOT with name "src/flutter" — that
 # drops deps under $ROOT/engine/… and breaks gclient_gn_args path checks.
 #
 # Usage:
 #   ./scripts/sync_engine.sh
-#   FITZING_ENGINE_ROOT=~/Documents/fitzing_flutter_engine ./scripts/sync_engine.sh
+#   SWOOP_ENGINE_ROOT=~/Documents/swoop_engine ./scripts/sync_engine.sh
 set -euo pipefail
 
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
-DEPOT_TOOLS="${FITZING_DEPOT_TOOLS:-$HOME/depot_tools}"
-FLUTTER_REV="${FITZING_FLUTTER_REVISION:-db50e20168db8fee486b9abf32fc912de3bc5b6a}"
-ENGINE_REV="${FITZING_ENGINE_REVISION:-425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
+DEPOT_TOOLS="${SWOOP_DEPOT_TOOLS:-$HOME/depot_tools}"
+FLUTTER_REV="${SWOOP_FLUTTER_REVISION:-db50e20168db8fee486b9abf32fc912de3bc5b6a}"
+ENGINE_REV="${SWOOP_ENGINE_REVISION:-425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb}"
 
 echo "==> depot_tools: $DEPOT_TOOLS"
 if [[ ! -d "$DEPOT_TOOLS/.git" ]]; then
@@ -60,9 +60,9 @@ echo "==> engine sources: $ENGINE_SRC"
 OVERLAY="$(cd "$(dirname "$0")/.." && pwd)/engine_overlay"
 PATCHER="$(cd "$(dirname "$0")" && pwd)/apply_engine_overlay_patches.py"
 if [[ -d "$OVERLAY" && -d "$ENGINE_SRC" ]]; then
-  echo "==> applying Fitzing engine_overlay"
+  echo "==> applying Swoop engine_overlay"
   rsync -a "$OVERLAY/" "$ENGINE_SRC/"
-  echo "==> applying Fitzing source patches (BUILD.gn + FlutterEngine.mm)"
+  echo "==> applying Swoop source patches (BUILD.gn + FlutterEngine.mm)"
   python3 "$PATCHER" "$ENGINE_SRC"
 fi
 

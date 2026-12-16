@@ -1,7 +1,7 @@
-// Android Fitzing cold-start + root-isolate hooks (spike + product apps).
-#include "flutter/shell/platform/fitzing/fitzing_isolate_hook.h"
+// Android Swoop cold-start + root-isolate hooks (spike + product apps).
+#include "flutter/shell/platform/swoop/swoop_isolate_hook.h"
 
-#include "flutter/shell/platform/fitzing/fitzing_dart_module.h"
+#include "flutter/shell/platform/swoop/swoop_dart_module.h"
 
 #include <android/log.h>
 
@@ -17,7 +17,7 @@
 
 namespace {
 
-constexpr const char* kLogTag = "Fitzing";
+constexpr const char* kLogTag = "Swoop";
 constexpr const char* kExpectedEngine =
     "425cfb54d01a9472b3e81d9e76fd63a4a44cfbcb";
 
@@ -82,7 +82,7 @@ std::vector<std::string> SupportRoots() {
 
 }  // namespace
 
-extern "C" void FitzingAndroidSetStorageRoot(const char* path) {
+extern "C" void SwoopAndroidSetStorageRoot(const char* path) {
   if (!path || !*path) {
     return;
   }
@@ -91,47 +91,47 @@ extern "C" void FitzingAndroidSetStorageRoot(const char* path) {
   LogI("storage root set to %s", path);
 }
 
-extern "C" void FitzingTryApplyStagedPatchOnAndroid() {
+extern "C" void SwoopTryApplyStagedPatchOnAndroid() {
   if (g_fzbc_once.test_and_set()) {
     return;
   }
   const auto roots = SupportRoots();
   if (roots.empty()) {
-    LogI("no storage roots to probe for staged.fitzingpatch");
+    LogI("no storage roots to probe for staged.swoop");
     return;
   }
   for (const auto& root : roots) {
-    const std::string path = root + "/staged.fitzingpatch";
+    const std::string path = root + "/staged.swoop";
     if (!PathExists(path)) {
       continue;
     }
     LogI("trying staged patch at %s", path.c_str());
     const bool ok =
-        fitzing::TryApplyStagedPatchAtColdStart(path.c_str(), kExpectedEngine);
+        swoop::TryApplyStagedPatchAtColdStart(path.c_str(), kExpectedEngine);
     LogI("cold-start apply %s", ok ? "OK" : "FAILED");
     return;
   }
-  LogI("no staged.fitzingpatch under %s", roots.front().c_str());
+  LogI("no staged.swoop under %s", roots.front().c_str());
 }
 
-extern "C" void FitzingOnRootIsolateCreated() {
+extern "C" void SwoopOnRootIsolateCreated() {
   if (g_dbc_once.test_and_set()) {
     return;
   }
   const auto roots = SupportRoots();
   for (const auto& root : roots) {
-    const std::string dbc = root + "/staged.fitzingdbc";
+    const std::string dbc = root + "/staged.swoopbc";
     if (!PathExists(dbc)) {
       continue;
     }
-    const std::string title_out = root + "/fitzing_patched_title.txt";
-    const std::string link = root + "/staged.fitzinglink";
+    const std::string title_out = root + "/swoop_patched_title.txt";
+    const std::string link = root + "/staged.swooplink";
     LogI("loading Dart bytecode %s (link map %s)", dbc.c_str(),
          PathExists(link) ? "present" : "MISSING");
     std::string err;
-    const bool ok = fitzing::TryLoadStagedDartBytecode(dbc.c_str(),
+    const bool ok = swoop::TryLoadStagedDartBytecode(dbc.c_str(),
                                                       title_out.c_str(), &err);
-    const std::string err_file = root + "/fitzing_dbc_error.txt";
+    const std::string err_file = root + "/swoop_dbc_error.txt";
     if (ok) {
       ::unlink(err_file.c_str());
       LogI("Dart bytecode apply OK");
@@ -147,5 +147,5 @@ extern "C" void FitzingOnRootIsolateCreated() {
     }
     return;
   }
-  LogI("no staged.fitzingdbc (UI interpreter idle)");
+  LogI("no staged.swoopbc (UI interpreter idle)");
 }

@@ -2,10 +2,10 @@
 # Build iOS release engine after a successful monorepo sync_engine.sh.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
-ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
+ROOT="${SWOOP_ENGINE_ROOT:-$HOME/Documents/swoop_engine}"
 MONO="$ROOT/src/flutter"
 SRC="$MONO/engine/src"
-export PATH="${FITZING_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
+export PATH="${SWOOP_DEPOT_TOOLS:-$HOME/depot_tools}:$PATH"
 
 if [[ ! -x "$SRC/flutter/tools/gn" ]]; then
   echo "Missing $SRC/flutter/tools/gn — run scripts/sync_engine.sh first" >&2
@@ -15,7 +15,7 @@ fi
 OVERLAY="$SCRIPT_DIR/../engine_overlay"
 PATCHER="$SCRIPT_DIR/apply_engine_overlay_patches.py"
 rsync -a "$OVERLAY/" "$SRC/flutter/"
-echo "==> applying Fitzing source patches (BUILD.gn + FlutterEngine.mm)"
+echo "==> applying Swoop source patches (BUILD.gn + FlutterEngine.mm)"
 python3 "$PATCHER" "$SRC/flutter"
 
 # Xcode SDK symlinks

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:fitzing_patch_runtime/fitzing_patch_runtime.dart';
+import 'package:swoop/swoop.dart';
 import 'package:test/test.dart';
 
 void main() {

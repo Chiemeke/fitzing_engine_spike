@@ -1,14 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:fitzing_patch_runtime/fitzing_patch_runtime.dart';
+import 'package:swoop/swoop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import 'spike_status.dart';
 
-const _autoApply = bool.fromEnvironment('FITZING_SPIKE_AUTO_APPLY');
+const _autoApply = bool.fromEnvironment('SWOOP_SPIKE_AUTO_APPLY');
 
 /// AOT baseline title for linker AttachBytecode target.
 /// entry-point + never-inline keep a real Function object in the AOT snapshot.
@@ -64,7 +64,7 @@ class SpikeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Fitzing engine spike',
+      title: 'Swoop engine spike',
       home: const SpikeHome(),
     );
   }
@@ -88,7 +88,7 @@ class _SpikeHomeState extends State<SpikeHome> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // DBC hook writes fitzing_patched_title.txt on cold start — read first.
+      // DBC hook writes swoop_patched_title.txt on cold start — read first.
       await _readPatchedTitle();
       if (_autoApply) {
         await _stageSample();
@@ -115,7 +115,7 @@ class _SpikeHomeState extends State<SpikeHome> {
   Future<void> _readPatchedTitle() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final errFile = File('${dir.path}/fitzing_dbc_error.txt');
+      final errFile = File('${dir.path}/swoop_dbc_error.txt');
       if (await errFile.exists()) {
         final e = (await errFile.readAsString()).trim();
         print('[Spike] DBC error detail: $e');
@@ -123,7 +123,7 @@ class _SpikeHomeState extends State<SpikeHome> {
           setState(() => _log = 'DBC FAILED:\n$e\n\n$_log');
         }
       }
-      final file = File('${dir.path}/fitzing_patched_title.txt');
+      final file = File('${dir.path}/swoop_patched_title.txt');
       if (await file.exists()) {
         final t = (await file.readAsString()).trim();
         if (t.isNotEmpty && mounted) {
@@ -136,7 +136,7 @@ class _SpikeHomeState extends State<SpikeHome> {
 
   Future<File> _stagedFile() async {
     final dir = await getApplicationSupportDirectory();
-    return File('${dir.path}/staged.fitzingpatch');
+    return File('${dir.path}/staged.swoop');
   }
 
   Future<File> _sentinelFile() async {
@@ -146,10 +146,10 @@ class _SpikeHomeState extends State<SpikeHome> {
 
   Future<Uint8List?> _loadPackedBytes() async {
     try {
-      final data = await rootBundle.load('assets/spike.fitzingpatch');
+      final data = await rootBundle.load('assets/spike.swoop');
       return data.buffer.asUint8List();
     } catch (_) {}
-    const hostPacked = '/tmp/spike.fitzingpatch';
+    const hostPacked = '/tmp/spike.swoop';
     final packed = File(hostPacked);
     if (await packed.exists()) {
       return Uint8List.fromList(await packed.readAsBytes());
@@ -167,20 +167,20 @@ class _SpikeHomeState extends State<SpikeHome> {
         // Stage DBC3 sidecar for the Dart UI interpreter (next cold start).
         try {
           final dir = await getApplicationSupportDirectory();
-          final dbcAsset = await rootBundle.load('assets/spike.fitzingdbc');
-          final dbcFile = File('${dir.path}/staged.fitzingdbc');
+          final dbcAsset = await rootBundle.load('assets/spike.swoopbc');
+          final dbcFile = File('${dir.path}/staged.swoopbc');
           await dbcFile.writeAsBytes(dbcAsset.buffer.asUint8List(), flush: true);
           print('[Spike] staged DBC ${dbcAsset.lengthInBytes} bytes at ${dbcFile.path}');
           try {
-            final linkAsset = await rootBundle.load('assets/spike.fitzinglink');
-            final linkFile = File('${dir.path}/staged.fitzinglink');
+            final linkAsset = await rootBundle.load('assets/spike.swooplink');
+            final linkFile = File('${dir.path}/staged.swooplink');
             await linkFile.writeAsBytes(linkAsset.buffer.asUint8List(), flush: true);
             print('[Spike] staged link map at ${linkFile.path}');
           } catch (e) {
-            print('[Spike] no assets/spike.fitzinglink ($e)');
+            print('[Spike] no assets/spike.swooplink ($e)');
           }
         } catch (e) {
-          print('[Spike] no assets/spike.fitzingdbc yet ($e)');
+          print('[Spike] no assets/spike.swoopbc yet ($e)');
         }
         setState(() {
           _log =
@@ -198,7 +198,7 @@ class _SpikeHomeState extends State<SpikeHome> {
         setState(() {
           _log =
               'Staged placeholder (not signed).\n'
-              'Pack + copy to assets/spike.fitzingpatch:\n'
+              'Pack + copy to assets/spike.swoop:\n'
               '  ./scripts/pack_spike_patch.sh ios arm64\n'
               'Engine: ${SpikeStatus.engineRevision}';
         });
@@ -224,11 +224,12 @@ class _SpikeHomeState extends State<SpikeHome> {
       final bytes = await file.readAsBytes();
       final result = await PatchApplier(
         expectedEngineRevision: SpikeStatus.engineRevision,
+        publicKey: SwoopKeys.fromHex(SpikeStatus.patchPublicKeyHex),
       ).apply(
         Uint8List.fromList(bytes),
         requirePlatform: Platform.isIOS
-            ? FitzingPatchPlatform.ios
-            : FitzingPatchPlatform.android,
+            ? SwoopPlatform.ios
+            : SwoopPlatform.android,
         requireAbi: Platform.isIOS ? 'arm64' : 'arm64-v8a',
       );
 
@@ -242,7 +243,7 @@ class _SpikeHomeState extends State<SpikeHome> {
             'No JIT / no executable pages used by FZBC.';
         setState(() => _log = msg);
         final marker =
-            'FITZING_SPIKE_GATE_PASS value=${result.value} '
+            'SWOOP_SPIKE_GATE_PASS value=${result.value} '
             'engine=${result.engineRevision}';
         print(marker);
         await _writeGateMarker(marker);
@@ -254,13 +255,13 @@ class _SpikeHomeState extends State<SpikeHome> {
               'APPLY FAILED — ${result.error}\n'
               'Cleared staged patch + sentinel (rollback).';
         });
-        final marker = 'FITZING_SPIKE_GATE_FAIL error=${result.error}';
+        final marker = 'SWOOP_SPIKE_GATE_FAIL error=${result.error}';
         print(marker);
         await _writeGateMarker(marker);
       }
     } catch (e, st) {
       setState(() => _log = 'APPLY error: $e\n$st');
-      final marker = 'FITZING_SPIKE_GATE_FAIL error=$e';
+      final marker = 'SWOOP_SPIKE_GATE_FAIL error=$e';
       print(marker);
       await _writeGateMarker(marker);
     } finally {
@@ -271,7 +272,7 @@ class _SpikeHomeState extends State<SpikeHome> {
   Future<void> _writeGateMarker(String line) async {
     try {
       final dir = await getApplicationDocumentsDirectory();
-      await File('${dir.path}/fitzing_spike_gate.txt')
+      await File('${dir.path}/swoop_spike_gate.txt')
           .writeAsString('$line\n', flush: true);
     } catch (_) {}
   }
@@ -282,7 +283,7 @@ class _SpikeHomeState extends State<SpikeHome> {
     final sentinel = await _sentinelFile();
     if (await sentinel.exists()) await sentinel.delete();
     final dir = await getApplicationSupportDirectory();
-    for (final name in ['staged.fitzingdbc', 'fitzing_patched_title.txt']) {
+    for (final name in ['staged.swoopbc', 'swoop_patched_title.txt']) {
       final f = File('${dir.path}/$name');
       if (await f.exists()) await f.delete();
     }

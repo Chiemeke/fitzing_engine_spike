@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Fitzing patches onto a synced Flutter engine tree (idempotent).
+"""Apply Swoop patches onto a synced Flutter engine tree (idempotent).
 
 Usage:
   apply_engine_overlay_patches.py <engine_src>
@@ -12,102 +12,102 @@ import sys
 from pathlib import Path
 
 EXTERN = """
-// Fitzing OTA: cold-start FZBC apply (defined in fitzing_ios_hook.mm).
-extern "C" void FitzingTryApplyStagedPatchOnIOS();
+// Swoop OTA: cold-start FZBC apply (defined in swoop_ios_hook.mm).
+extern "C" void SwoopTryApplyStagedPatchOnIOS();
 """
 
 CREATE_SHELL_HOOK = """
   // Implicit engines (FlutterViewController) call createShell, not
-  // runWithEntrypoint — apply staged Fitzing patch before the shell/Dart runs.
-  FitzingTryApplyStagedPatchOnIOS();
+  // runWithEntrypoint — apply staged Swoop patch before the shell/Dart runs.
+  SwoopTryApplyStagedPatchOnIOS();
 """
 
 DART_PROJECT_EXTERN = """
-// Fitzing OTA: load staged DBC3 after root isolate is current.
-extern "C" void FitzingOnRootIsolateCreated();
+// Swoop OTA: load staged DBC3 after root isolate is current.
+extern "C" void SwoopOnRootIsolateCreated();
 """
 
 DART_PROJECT_CALLBACK = """
-  // Fitzing: interpret staged.fitzingdbc once the root isolate is current.
+  // Swoop: interpret staged.swoopbc once the root isolate is current.
   settings.root_isolate_create_callback =
-      [](const flutter::DartIsolate&) { FitzingOnRootIsolateCreated(); };
+      [](const flutter::DartIsolate&) { SwoopOnRootIsolateCreated(); };
 """
 
 ANDROID_MAIN_EXTERN = """
-// Fitzing OTA: storage root + cold-start FZBC + DBC3 isolate callback.
-extern "C" void FitzingAndroidSetStorageRoot(const char* path);
-extern "C" void FitzingTryApplyStagedPatchOnAndroid();
-extern "C" void FitzingOnRootIsolateCreated();
+// Swoop OTA: storage root + cold-start FZBC + DBC3 isolate callback.
+extern "C" void SwoopAndroidSetStorageRoot(const char* path);
+extern "C" void SwoopTryApplyStagedPatchOnAndroid();
+extern "C" void SwoopOnRootIsolateCreated();
 """
 
 ANDROID_STORAGE_HOOK = """
-  // Fitzing: path_provider Application Support ≈ filesDir (appStoragePath).
+  // Swoop: path_provider Application Support ≈ filesDir (appStoragePath).
   {
-    const std::string fitzing_storage =
+    const std::string swoop_storage =
         fml::jni::JavaStringToString(env, appStoragePath);
-    FitzingAndroidSetStorageRoot(fitzing_storage.c_str());
+    SwoopAndroidSetStorageRoot(swoop_storage.c_str());
   }
 """
 
 ANDROID_ISOLATE_CALLBACK = """
-  // Fitzing: interpret staged.fitzingdbc once the root isolate is current.
+  // Swoop: interpret staged.swoopbc once the root isolate is current.
   settings.root_isolate_create_callback =
-      [](const flutter::DartIsolate&) { FitzingOnRootIsolateCreated(); };
+      [](const flutter::DartIsolate&) { SwoopOnRootIsolateCreated(); };
 """
 
 ANDROID_SHELL_EXTERN = """
-// Fitzing OTA: apply staged FZBC before Shell::Create.
-extern "C" void FitzingTryApplyStagedPatchOnAndroid();
+// Swoop OTA: apply staged FZBC before Shell::Create.
+extern "C" void SwoopTryApplyStagedPatchOnAndroid();
 """
 
 ANDROID_SHELL_HOOK = """
-  // Fitzing: apply staged.fitzingpatch before the shell/Dart runs.
-  FitzingTryApplyStagedPatchOnAndroid();
+  // Swoop: apply staged.swoop before the shell/Dart runs.
+  SwoopTryApplyStagedPatchOnAndroid();
 """
 
 
 def patch_platform_build_gn(path: Path) -> str:
     text = path.read_text()
-    if '"fitzing"' in text:
-        return "platform BUILD.gn: already has fitzing"
+    if '"swoop"' in text:
+        return "platform BUILD.gn: already has swoop"
     text2, n1 = re.subn(
         r"(if \(is_mac \|\| is_ios\) \{\n\s*deps = \[\n\s*)\"darwin\",",
-        r'\1"darwin",\n      "fitzing",',
+        r'\1"darwin",\n      "swoop",',
         text,
         count=1,
     )
     text3, n2 = re.subn(
         r"(else if \(is_android\) \{\n\s*deps = \[\n\s*)\"android\",",
-        r'\1"android",\n      "fitzing",',
+        r'\1"android",\n      "swoop",',
         text2,
         count=1,
     )
     if n1 + n2 == 0:
         text3, n1 = re.subn(
             r'(if \(is_mac \|\| is_ios\) \{\n\s*deps = \[ )"darwin"( \])',
-            r'\1"darwin", "fitzing"\2',
+            r'\1"darwin", "swoop"\2',
             text,
             count=1,
         )
         text3, n2 = re.subn(
             r'(else if \(is_android\) \{\n\s*deps = \[ )"android"( \])',
-            r'\1"android", "fitzing"\2',
+            r'\1"android", "swoop"\2',
             text3,
             count=1,
         )
     if n1 + n2 == 0:
-        raise SystemExit(f"failed to patch fitzing into {path}")
+        raise SystemExit(f"failed to patch swoop into {path}")
     path.write_text(text3)
-    return f"platform BUILD.gn: added fitzing (ios/mac={n1} android={n2})"
+    return f"platform BUILD.gn: added swoop (ios/mac={n1} android={n2})"
 
 
 def patch_ios_framework_dylib(path: Path) -> str:
     text = path.read_text()
-    if "//flutter/shell/platform/fitzing" in text:
-        return "ios BUILD.gn: dylib already depends on fitzing"
+    if "//flutter/shell/platform/swoop" in text:
+        return "ios BUILD.gn: dylib already depends on swoop"
     text2, n = re.subn(
         r'(shared_library\("create_flutter_framework_dylib"\) \{.*?deps = \[\n\s*)(":flutter_framework_source",)',
-        r'\1\2\n    "//flutter/shell/platform/fitzing",',
+        r'\1\2\n    "//flutter/shell/platform/swoop",',
         text,
         count=1,
         flags=re.S,
@@ -116,50 +116,50 @@ def patch_ios_framework_dylib(path: Path) -> str:
         # Upstream (fresh checkout) writes the single dep on one line.
         text2, n = re.subn(
             r'(shared_library\("create_flutter_framework_dylib"\) \{.*?)deps = \[ ":flutter_framework_source" \]',
-            r'\1deps = [\n    ":flutter_framework_source",\n    "//flutter/shell/platform/fitzing",\n  ]',
+            r'\1deps = [\n    ":flutter_framework_source",\n    "//flutter/shell/platform/swoop",\n  ]',
             text,
             count=1,
             flags=re.S,
         )
     if n == 0:
-        raise SystemExit(f"failed to add fitzing dep in {path}")
+        raise SystemExit(f"failed to add swoop dep in {path}")
     path.write_text(text2)
-    return "ios BUILD.gn: linked fitzing into create_flutter_framework_dylib"
+    return "ios BUILD.gn: linked swoop into create_flutter_framework_dylib"
 
 
 def patch_android_shell_native(path: Path) -> str:
-    """Link fitzing into libflutter.so (platform group alone does not)."""
+    """Link swoop into libflutter.so (platform group alone does not)."""
     text = path.read_text()
-    if "//flutter/shell/platform/fitzing" in text:
-        return "android BUILD.gn: flutter_shell_native already depends on fitzing"
+    if "//flutter/shell/platform/swoop" in text:
+        return "android BUILD.gn: flutter_shell_native already depends on swoop"
     text2, n = re.subn(
         r'(shared_library\("flutter_shell_native"\) \{\n'
         r'  inputs = \[ "android_exports\.lst" \]\n'
         r'  output_name = "flutter"\n'
         r'  deps = \[ ":flutter_shell_native_src" \]\n)',
-        r'\1  deps += [ "//flutter/shell/platform/fitzing" ]\n',
+        r'\1  deps += [ "//flutter/shell/platform/swoop" ]\n',
         text,
         count=1,
     )
     if n == 0:
         text2, n = re.subn(
             r'(shared_library\("flutter_shell_native"\) \{.*?deps = \[ ":flutter_shell_native_src" \]\n)',
-            r'\1  deps += [ "//flutter/shell/platform/fitzing" ]\n',
+            r'\1  deps += [ "//flutter/shell/platform/swoop" ]\n',
             text,
             count=1,
             flags=re.S,
         )
     if n == 0:
-        raise SystemExit(f"failed to add fitzing dep in {path}")
+        raise SystemExit(f"failed to add swoop dep in {path}")
     path.write_text(text2)
-    return "android BUILD.gn: linked fitzing into flutter_shell_native"
+    return "android BUILD.gn: linked swoop into flutter_shell_native"
 
 
 def patch_flutter_main_cc(path: Path) -> str:
     text = path.read_text()
     notes: list[str] = []
 
-    if 'extern "C" void FitzingAndroidSetStorageRoot' not in text:
+    if 'extern "C" void SwoopAndroidSetStorageRoot' not in text:
         anchor = "namespace flutter {"
         if anchor not in text:
             raise SystemExit(f"no flutter namespace anchor in {path}")
@@ -169,7 +169,7 @@ def patch_flutter_main_cc(path: Path) -> str:
         notes.append("added externs")
 
     # Call site (not the extern decl which also contains the symbol name).
-    if "FitzingAndroidSetStorageRoot(fitzing_storage.c_str())" not in text:
+    if "SwoopAndroidSetStorageRoot(swoop_storage.c_str())" not in text:
         anchor = (
             "  flutter::DartCallbackCache::SetCachePath(\n"
             "      fml::jni::JavaStringToString(env, appStoragePath));"
@@ -182,7 +182,7 @@ def patch_flutter_main_cc(path: Path) -> str:
         notes.append("storage root present")
 
     if "settings.root_isolate_create_callback" in text and (
-        "FitzingOnRootIsolateCreated()" in text
+        "SwoopOnRootIsolateCreated()" in text
     ):
         notes.append("root_isolate callback present")
     else:
@@ -200,7 +200,7 @@ def patch_android_shell_holder_cc(path: Path) -> str:
     text = path.read_text()
     notes: list[str] = []
 
-    if 'extern "C" void FitzingTryApplyStagedPatchOnAndroid' not in text:
+    if 'extern "C" void SwoopTryApplyStagedPatchOnAndroid' not in text:
         anchor = "namespace flutter {"
         if anchor not in text:
             raise SystemExit(f"no flutter namespace anchor in {path}")
@@ -211,8 +211,8 @@ def patch_android_shell_holder_cc(path: Path) -> str:
 
     # Extern also ends with `();` — key off the unique comment from ANDROID_SHELL_HOOK.
     shell_hook_marker = (
-        "  // Fitzing: apply staged.fitzingpatch before the shell/Dart runs.\n"
-        "  FitzingTryApplyStagedPatchOnAndroid();\n"
+        "  // Swoop: apply staged.swoop before the shell/Dart runs.\n"
+        "  SwoopTryApplyStagedPatchOnAndroid();\n"
     )
     if shell_hook_marker in text:
         notes.append("Shell::Create hook present")
@@ -235,7 +235,7 @@ def patch_flutter_engine_mm(path: Path) -> str:
     text = path.read_text()
     notes: list[str] = []
 
-    if "FitzingTryApplyStagedPatchOnIOS" not in text or 'extern "C" void FitzingTryApplyStagedPatchOnIOS' not in text:
+    if "SwoopTryApplyStagedPatchOnIOS" not in text or 'extern "C" void SwoopTryApplyStagedPatchOnIOS' not in text:
         if "FLUTTER_ASSERT_ARC" not in text:
             raise SystemExit(f"no FLUTTER_ASSERT_ARC anchor in {path}")
         text = text.replace("FLUTTER_ASSERT_ARC", EXTERN.lstrip("\n") + "\nFLUTTER_ASSERT_ARC", 1)
@@ -243,8 +243,8 @@ def patch_flutter_engine_mm(path: Path) -> str:
 
     # Prefer createShell; strip a duplicate call sitting only in runWithEntrypoint.
     text2, n_rm = re.subn(
-        r"\n  // Apply staged Fitzing patch \(if any\) before Dart isolate runs\.\n"
-        r"  FitzingTryApplyStagedPatchOnIOS\(\);\n\n"
+        r"\n  // Apply staged Swoop patch \(if any\) before Dart isolate runs\.\n"
+        r"  SwoopTryApplyStagedPatchOnIOS\(\);\n\n"
         r"  if \(\[self createShell:",
         "\n  if ([self createShell:",
         text,
@@ -272,7 +272,7 @@ def patch_flutter_engine_mm(path: Path) -> str:
 
     after_guard = create_shell.end()
     window = text[after_guard : after_guard + 280]
-    if "FitzingTryApplyStagedPatchOnIOS();" in window:
+    if "SwoopTryApplyStagedPatchOnIOS();" in window:
         notes.append("createShell hook present")
     else:
         text = text[:after_guard] + CREATE_SHELL_HOOK + text[after_guard:]
@@ -284,7 +284,7 @@ def patch_flutter_engine_mm(path: Path) -> str:
 
 DART_API_DECL = """
 /**
- * Fitzing linker: attach bytecode from [source_function] onto
+ * Swoop linker: attach bytecode from [source_function] onto
  * [target_function] so later invokes interpret DBC (no JIT).
  * Both handles must be Function objects; source must HaveBytecode.
  */
@@ -300,7 +300,7 @@ DART_EXPORT DART_API_WARN_UNUSED_RESULT Dart_Handle
 Dart_LibraryLookupFunction(Dart_Handle library, Dart_Handle function_name);
 
 /**
- * Fitzing linker: look up an instance/static method [function_name] on
+ * Swoop linker: look up an instance/static method [function_name] on
  * [class_name] inside [library]. Returns a Function handle, or null if
  * not found. Private class/method names (leading '_') are allowed.
  */
@@ -424,7 +424,7 @@ DART_EXPORT DART_API_WARN_UNUSED_RESULT Dart_Handle
 Dart_LibraryLookupFunction(Dart_Handle library, Dart_Handle function_name);
 
 /**
- * Fitzing linker: look up an instance/static method [function_name] on
+ * Swoop linker: look up an instance/static method [function_name] on
  * [class_name] inside [library]. Returns a Function handle, or null if
  * not found. Private class/method names (leading '_') are allowed.
  */
@@ -441,7 +441,7 @@ Dart_ClassLookupFunction(Dart_Handle library,
             raise SystemExit(f"LibraryLookupFunction decl missing in {path}")
         extra = """
 /**
- * Fitzing linker: look up an instance/static method [function_name] on
+ * Swoop linker: look up an instance/static method [function_name] on
  * [class_name] inside [library]. Returns a Function handle, or null if
  * not found. Private class/method names (leading '_') are allowed.
  */
@@ -595,7 +595,7 @@ Dart_ClassLookupFunction(Dart_Handle library,
 def patch_directory_macos_readdir(path: Path) -> str:
     """MacOSX 26 deprecates readdir_r; -Werror stops android_release host tools."""
     text = path.read_text()
-    marker = "Fitzing: MacOSX 26 deprecates readdir_r"
+    marker = "Swoop: MacOSX 26 deprecates readdir_r"
     if marker in text:
         return "directory_macos.cc: readdir_r warning already suppressed"
     anchor = '#include "platform/signal_blocker.h"\n'
@@ -614,7 +614,7 @@ def patch_flutter_dart_project_mm(path: Path) -> str:
     text = path.read_text()
     notes: list[str] = []
 
-    if 'extern "C" void FitzingOnRootIsolateCreated' not in text:
+    if 'extern "C" void SwoopOnRootIsolateCreated' not in text:
         if "FLUTTER_ASSERT_ARC" not in text:
             raise SystemExit(f"no FLUTTER_ASSERT_ARC in {path}")
         text = text.replace(
@@ -624,7 +624,7 @@ def patch_flutter_dart_project_mm(path: Path) -> str:
         )
         notes.append("added extern")
 
-    if "FitzingOnRootIsolateCreated(); }" in text.replace("\n", " "):
+    if "SwoopOnRootIsolateCreated(); }" in text.replace("\n", " "):
         notes.append("root_isolate callback present")
     else:
         anchor = "settings.enable_platform_isolates = true;"
@@ -727,7 +727,7 @@ def main() -> None:
         import tempfile
 
         results: list[str] = []
-        with tempfile.TemporaryDirectory(prefix="fitzing_patch_dry_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="swoop_patch_dry_") as tmp:
             for label, path, fn in targets:
                 if not path.is_file():
                     raise SystemExit(f"dry-run missing {path}")

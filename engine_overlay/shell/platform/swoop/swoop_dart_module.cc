@@ -1,4 +1,4 @@
-#include "flutter/shell/platform/fitzing/fitzing_dart_module.h"
+#include "flutter/shell/platform/swoop/swoop_dart_module.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -19,22 +19,22 @@
 
 // AttachBytecode from DBC onto AOT Functions, then invoke via Dart_Invoke
 // (no Dart tear-offs — those abort under DART_DYNAMIC_MODULES + AOT).
-#ifndef FITZING_ENABLE_LINKER_ATTACH
-#define FITZING_ENABLE_LINKER_ATTACH 1
+#ifndef SWOOP_ENABLE_LINKER_ATTACH
+#define SWOOP_ENABLE_LINKER_ATTACH 1
 #endif
 
-namespace fitzing {
+namespace swoop {
 namespace {
 
 #if defined(__ANDROID__)
 void FitzLog(const char* fmt, ...) {
   va_list args;
   va_start(args, fmt);
-  __android_log_vprint(ANDROID_LOG_INFO, "Fitzing", fmt, args);
+  __android_log_vprint(ANDROID_LOG_INFO, "Swoop", fmt, args);
   va_end(args);
 }
 #elif defined(__APPLE__)
-// stderr is invisible to idevicesyslog; os_log shows as [Fitzing] in device logs.
+// stderr is invisible to idevicesyslog; os_log shows as [Swoop] in device logs.
 void FitzLog(const char* fmt, ...) {
   char buf[2048];
   va_list args;
@@ -45,7 +45,7 @@ void FitzLog(const char* fmt, ...) {
   while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) {
     buf[--n] = '\0';
   }
-  os_log_t log = os_log_create("com.fitzing.engine", "linker");
+  os_log_t log = os_log_create("com.swoop.engine", "linker");
   os_log(log, "%{public}s", buf);
 }
 #else
@@ -64,7 +64,7 @@ struct LinkBinding {
 };
 
 void Fail(std::string* error_out, const std::string& msg) {
-  FitzLog("[Fitzing] %s\n", msg.c_str());
+  FitzLog("[Swoop] %s\n", msg.c_str());
   if (error_out) {
     *error_out = msg;
   }
@@ -111,7 +111,7 @@ Dart_Handle LookupLibrary(const char* uri) {
 Dart_Handle LookupSpikeDbcLibrary() {
   static const char* kUris[] = {
       "package:spike_dbc/spike_dbc.dart",
-      "package:fitzing/core/ota/fitzing_ota_dbc.dart",
+      "package:fitzing/core/ota/swoop_ota_dbc.dart",
   };
   for (const char* uri : kUris) {
     Dart_Handle lib = LookupLibrary(uri);
@@ -136,15 +136,15 @@ Dart_Handle LookupFunction(Dart_Handle lib, const char* name) {
         Dart_NewStringFromCString(method));
     if (!Dart_IsError(via_class) && !Dart_IsNull(via_class) &&
         Dart_IsFunction(via_class)) {
-      FitzLog("[Fitzing] linker ClassLookupFunction(%s.%s) OK\n",
+      FitzLog("[Swoop] linker ClassLookupFunction(%s.%s) OK\n",
               class_name.c_str(), method);
       return via_class;
     }
     if (Dart_IsError(via_class)) {
-      FitzLog("[Fitzing] linker ClassLookupFunction(%s.%s): %s\n",
+      FitzLog("[Swoop] linker ClassLookupFunction(%s.%s): %s\n",
               class_name.c_str(), method, Dart_GetError(via_class));
     } else {
-      FitzLog("[Fitzing] linker ClassLookupFunction(%s.%s): null\n",
+      FitzLog("[Swoop] linker ClassLookupFunction(%s.%s): null\n",
               class_name.c_str(), method);
     }
     // Fall through to top-level lookup with the full token (unlikely).
@@ -157,7 +157,7 @@ Dart_Handle LookupFunction(Dart_Handle lib, const char* name) {
     return via_lookup;
   }
   if (Dart_IsError(via_lookup)) {
-    FitzLog("[Fitzing] linker LibraryLookupFunction(%s): %s\n", name,
+    FitzLog("[Swoop] linker LibraryLookupFunction(%s): %s\n", name,
             Dart_GetError(via_lookup));
   }
 
@@ -178,7 +178,7 @@ Dart_Handle LookupFunction(Dart_Handle lib, const char* name) {
 }
 
 Dart_Handle InvokeTitle(Dart_Handle lib) {
-  static const char* kNames[] = {"patchedTitle", "main", "fitzingOtaTitle"};
+  static const char* kNames[] = {"patchedTitle", "main", "swoopOtaTitle"};
   for (const char* n : kNames) {
     Dart_Handle result =
         Dart_Invoke(lib, Dart_NewStringFromCString(n), 0, nullptr);
@@ -189,7 +189,7 @@ Dart_Handle InvokeTitle(Dart_Handle lib) {
   return Dart_NewApiError("no title entry returned String");
 }
 
-// staged.fitzinglink lines: aot_lib_uri|aot_fn|dbc_fn  (# comments / blanks ok)
+// staged.swooplink lines: aot_lib_uri|aot_fn|dbc_fn  (# comments / blanks ok)
 // aot_fn / dbc_fn may be top-level ("fn") or Class.method ("Foo.build").
 std::vector<LinkBinding> LoadLinkMap(const char* link_path) {
   std::vector<LinkBinding> out;
@@ -212,7 +212,7 @@ std::vector<LinkBinding> LoadLinkMap(const char* link_path) {
     const size_t p2 = p1 == std::string::npos ? std::string::npos
                                               : line.find('|', p1 + 1);
     if (p1 == std::string::npos || p2 == std::string::npos) {
-      FitzLog("[Fitzing] linker bad map line: %s\n", line.c_str());
+      FitzLog("[Swoop] linker bad map line: %s\n", line.c_str());
       continue;
     }
     LinkBinding b;
@@ -228,26 +228,26 @@ std::vector<LinkBinding> LoadLinkMap(const char* link_path) {
 
 std::vector<LinkBinding> DefaultSpikeBindings() {
   return {
-      {"package:fitzing_engine_spike/main.dart", "spikeTitle", "patchedTitle"},
-      {"package:fitzing_engine_spike/main.dart", "spikeSubtitle",
+      {"package:swoop_example/main.dart", "spikeTitle", "patchedTitle"},
+      {"package:swoop_example/main.dart", "spikeSubtitle",
        "patchedSubtitle"},
-      {"package:fitzing_engine_spike/main.dart", "SpikeInstanceAnchor.describe",
+      {"package:swoop_example/main.dart", "SpikeInstanceAnchor.describe",
        "SpikeInstancePatch.describe"},
   };
 }
 
 std::vector<LinkBinding> DefaultProductBindings() {
   return {
-      {"package:fitzing/core/ota/fitzing_ota_anchor.dart", "fitzingOtaTitle",
+      {"package:fitzing/core/ota/swoop_ota_anchor.dart", "swoopOtaTitle",
        "patchedTitle"},
-      {"package:fitzing/core/ota/fitzing_ota_anchor.dart", "fitzingOtaSubtitle",
+      {"package:fitzing/core/ota/swoop_ota_anchor.dart", "swoopOtaSubtitle",
        "patchedSubtitle"},
       {"package:fitzing/core/ota/ota_instance_anchor.dart",
        "OtaInstanceAnchor.build", "OtaInstancePatch.build"},
   };
 }
 
-#if FITZING_ENABLE_LINKER_ATTACH
+#if SWOOP_ENABLE_LINKER_ATTACH
 // Resolve AOT Function by URI, then by scanning loaded libraries (non-entry
 // / late-loaded product libs often miss Dart_LookupLibrary at isolate start).
 bool ResolveAotTarget(const LinkBinding& b,
@@ -261,33 +261,33 @@ bool ResolveAotTarget(const LinkBinding& b,
       *out_fn = target;
       return true;
     }
-    FitzLog("[Fitzing] linker URI lib ok but fn miss %s in %s\n",
+    FitzLog("[Swoop] linker URI lib ok but fn miss %s in %s\n",
             b.aot_fn.c_str(), b.aot_lib_uri.c_str());
   } else {
-    FitzLog("[Fitzing] linker URI lib miss %s — scanning loaded libs\n",
+    FitzLog("[Swoop] linker URI lib miss %s — scanning loaded libs\n",
             b.aot_lib_uri.c_str());
   }
 
   Dart_Handle libs = Dart_GetLoadedLibraries();
   if (Dart_IsError(libs) || Dart_IsNull(libs)) {
-    FitzLog("[Fitzing] linker GetLoadedLibraries failed\n");
+    FitzLog("[Swoop] linker GetLoadedLibraries failed\n");
     return false;
   }
   intptr_t len = 0;
   if (Dart_IsError(Dart_ListLength(libs, &len))) {
     return false;
   }
-  FitzLog("[Fitzing] linker loaded libs count=%ld\n", (long)len);
+  FitzLog("[Swoop] linker loaded libs count=%ld\n", (long)len);
   for (intptr_t i = 0; i < len; ++i) {
     Dart_Handle lib = Dart_ListGetAt(libs, i);
     Dart_Handle url_h = Dart_LibraryUrl(lib);
     const char* url_c = nullptr;
     if (!Dart_IsError(url_h) && !Dart_IsNull(url_h) &&
         !Dart_IsError(Dart_StringToCString(url_h, &url_c)) && url_c) {
-      if (strstr(url_c, "fitzing") != nullptr ||
+      if (strstr(url_c, "swoop") != nullptr ||
           strstr(url_c, "activity") != nullptr ||
           strstr(url_c, "ota") != nullptr) {
-        FitzLog("[Fitzing] linker loaded: %s\n", url_c);
+        FitzLog("[Swoop] linker loaded: %s\n", url_c);
       }
     }
   }
@@ -316,7 +316,7 @@ bool ResolveAotTarget(const LinkBinding& b,
       }
       Dart_Handle target = LookupFunction(lib, b.aot_fn.c_str());
       if (!Dart_IsNull(target)) {
-        FitzLog("[Fitzing] linker resolved %s via loaded lib scan (pass %d)\n",
+        FitzLog("[Swoop] linker resolved %s via loaded lib scan (pass %d)\n",
                 b.aot_fn.c_str(), pass);
         *out_lib = lib;
         *out_fn = target;
@@ -331,22 +331,22 @@ bool AttachOne(Dart_Handle dbc_lib, const LinkBinding& b) {
   Dart_Handle aot_lib = Dart_Null();
   Dart_Handle target = Dart_Null();
   if (!ResolveAotTarget(b, &aot_lib, &target)) {
-    FitzLog("[Fitzing] linker miss AOT fn %s (lib %s)\n", b.aot_fn.c_str(),
+    FitzLog("[Swoop] linker miss AOT fn %s (lib %s)\n", b.aot_fn.c_str(),
             b.aot_lib_uri.c_str());
     return false;
   }
   Dart_Handle source = LookupFunction(dbc_lib, b.dbc_fn.c_str());
   if (Dart_IsNull(source)) {
-    FitzLog("[Fitzing] linker miss DBC fn %s\n", b.dbc_fn.c_str());
+    FitzLog("[Swoop] linker miss DBC fn %s\n", b.dbc_fn.c_str());
     return false;
   }
   Dart_Handle attached = Dart_FunctionAttachBytecodeFrom(target, source);
   if (Dart_IsError(attached)) {
-    FitzLog("[Fitzing] linker AttachBytecode %s←%s: %s\n",
+    FitzLog("[Swoop] linker AttachBytecode %s←%s: %s\n",
                  b.aot_fn.c_str(), b.dbc_fn.c_str(), Dart_GetError(attached));
     return false;
   }
-  FitzLog("[Fitzing] linker AttachBytecode OK %s ← %s\n",
+  FitzLog("[Swoop] linker AttachBytecode OK %s ← %s\n",
                b.aot_fn.c_str(), b.dbc_fn.c_str());
   return true;
 }
@@ -358,7 +358,7 @@ Dart_Handle TryLinkerAttachAndInvoke(Dart_Handle dbc_lib,
   if (bindings.empty()) {
     // Prefer product anchors if present, else spike defaults.
     Dart_Handle prod = LookupLibrary(
-        "package:fitzing/core/ota/fitzing_ota_anchor.dart");
+        "package:fitzing/core/ota/swoop_ota_anchor.dart");
     if (!Dart_IsNull(prod)) {
       bindings = DefaultProductBindings();
     } else {
@@ -375,7 +375,7 @@ Dart_Handle TryLinkerAttachAndInvoke(Dart_Handle dbc_lib,
   if (ok == 0) {
     return Dart_NewApiError("linker: no bindings attached");
   }
-  FitzLog("[Fitzing] linker attached %d/%zu bindings\n", ok,
+  FitzLog("[Swoop] linker attached %d/%zu bindings\n", ok,
                bindings.size());
 
   // Prove instance AttachBytecode via Dart_Invoke on a fresh receiver.
@@ -397,32 +397,32 @@ Dart_Handle TryLinkerAttachAndInvoke(Dart_Handle dbc_lib,
     Dart_Handle type = Dart_GetNonNullableType(
         aot_lib, Dart_NewStringFromCString(class_name.c_str()), 0, nullptr);
     if (Dart_IsError(type) || Dart_IsNull(type)) {
-      FitzLog("[Fitzing] linker invoke-proof GetNonNullableType(%s): %s\n",
+      FitzLog("[Swoop] linker invoke-proof GetNonNullableType(%s): %s\n",
               class_name.c_str(),
               Dart_IsError(type) ? Dart_GetError(type) : "null");
       continue;
     }
     Dart_Handle receiver = Dart_New(type, Dart_Null(), 0, nullptr);
     if (Dart_IsError(receiver)) {
-      FitzLog("[Fitzing] linker invoke-proof New(%s): %s\n", class_name.c_str(),
+      FitzLog("[Swoop] linker invoke-proof New(%s): %s\n", class_name.c_str(),
               Dart_GetError(receiver));
       continue;
     }
     Dart_Handle invoked =
         Dart_Invoke(receiver, Dart_NewStringFromCString(method), 0, nullptr);
     if (Dart_IsError(invoked)) {
-      FitzLog("[Fitzing] linker invoke-proof %s: %s\n", b.aot_fn.c_str(),
+      FitzLog("[Swoop] linker invoke-proof %s: %s\n", b.aot_fn.c_str(),
               Dart_GetError(invoked));
       continue;
     }
     if (Dart_IsString(invoked)) {
       const char* s = nullptr;
       if (!Dart_IsError(Dart_StringToCString(invoked, &s)) && s != nullptr) {
-        FitzLog("[Fitzing] linker invoke-proof %s => \"%s\"\n",
+        FitzLog("[Swoop] linker invoke-proof %s => \"%s\"\n",
                 b.aot_fn.c_str(), s);
       }
     } else {
-      FitzLog("[Fitzing] linker invoke-proof %s: non-String\n",
+      FitzLog("[Swoop] linker invoke-proof %s: non-String\n",
               b.aot_fn.c_str());
     }
   }
@@ -443,7 +443,7 @@ Dart_Handle TryLinkerAttachAndInvoke(Dart_Handle dbc_lib,
   }
   return result;
 }
-#endif  // FITZING_ENABLE_LINKER_ATTACH
+#endif  // SWOOP_ENABLE_LINKER_ATTACH
 
 std::string SiblingPath(const char* dbc_path, const char* sibling_name) {
   std::string p(dbc_path ? dbc_path : "");
@@ -522,13 +522,13 @@ bool TryLoadStagedDartBytecode(const char* dbc_path,
     return false;
   }
 
-  const std::string link_path = SiblingPath(dbc_path, "staged.fitzinglink");
+  const std::string link_path = SiblingPath(dbc_path, "staged.swooplink");
 
   Dart_Handle result;
-#if FITZING_ENABLE_LINKER_ATTACH
+#if SWOOP_ENABLE_LINKER_ATTACH
   result = TryLinkerAttachAndInvoke(lib, link_path.c_str());
   if (Dart_IsError(result)) {
-    FitzLog("[Fitzing] linker attach skipped: %s\n",
+    FitzLog("[Swoop] linker attach skipped: %s\n",
                  Dart_GetError(result));
     result = InvokeTitle(lib);
   }
@@ -554,9 +554,9 @@ bool TryLoadStagedDartBytecode(const char* dbc_path,
                         (title_out_path ? title_out_path : "(null)"));
     return false;
   }
-  FitzLog("[Fitzing] DBC applied title=\"%s\" → %s\n", cstr,
+  FitzLog("[Swoop] DBC applied title=\"%s\" → %s\n", cstr,
                title_out_path);
   return true;
 }
 
-}  // namespace fitzing
+}  // namespace swoop
