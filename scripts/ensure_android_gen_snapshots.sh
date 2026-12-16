@@ -8,6 +8,7 @@
 #   out/android_release/darwin-x64/gen_snapshot
 # (even on Apple Silicon — flutter_tools remaps darwin_arm64 → darwin_x64).
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
 
 ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
 SRC="$ROOT/src/flutter/engine/src"
@@ -118,6 +119,6 @@ if [[ -n "$hash_eng" && -n "$hash_snap" && "$hash_eng" != "$hash_snap" ]]; then
 fi
 
 echo "==> align Maven embedding POM versions with Flutter engine.stamp"
-bash "$(cd "$(dirname "$0")" && pwd)/ensure_android_maven_engine_rev.sh"
+bash "$SCRIPT_DIR/ensure_android_maven_engine_rev.sh"
 
 echo "OK: android_release darwin-x64/gen_snapshot ready for flutter --local-engine=android_release"

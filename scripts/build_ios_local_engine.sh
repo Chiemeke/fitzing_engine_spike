@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build iOS release engine after a successful monorepo sync_engine.sh.
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
 ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
 MONO="$ROOT/src/flutter"
 SRC="$MONO/engine/src"
@@ -11,8 +12,8 @@ if [[ ! -x "$SRC/flutter/tools/gn" ]]; then
   exit 1
 fi
 
-OVERLAY="$(cd "$(dirname "$0")/.." && pwd)/engine_overlay"
-PATCHER="$(cd "$(dirname "$0")" && pwd)/apply_engine_overlay_patches.py"
+OVERLAY="$SCRIPT_DIR/../engine_overlay"
+PATCHER="$SCRIPT_DIR/apply_engine_overlay_patches.py"
 rsync -a "$OVERLAY/" "$SRC/flutter/"
 echo "==> applying Fitzing source patches (BUILD.gn + FlutterEngine.mm)"
 python3 "$PATCHER" "$SRC/flutter"
@@ -46,5 +47,5 @@ echo "Built $SRC/$OUT"
 # VM / DDM changes rewrite the Dart snapshot hash. Flutter AOT-compiles the
 # app with gen_snapshot discovered under ios_release — keep it in lockstep.
 echo "==> ensure ios-targeting gen_snapshot matches this engine"
-NINJA_J="${NINJA_J:-2}" bash "$(cd "$(dirname "$0")" && pwd)/ensure_ios_gen_snapshots.sh"
+NINJA_J="${NINJA_J:-2}" bash "$SCRIPT_DIR/ensure_ios_gen_snapshots.sh"
 

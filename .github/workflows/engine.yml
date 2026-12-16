@@ -36,6 +36,7 @@ jobs:
         run: |
           echo "FITZING_ENGINE_ROOT=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
           echo "FITZING_DEPOT_TOOLS=$RUNNER_TEMP/depot_tools" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH" # ninja for the host-tools step
           rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION^{}" | cut -f1)
           [ -n "$rev" ] || rev=$(git ls-remote https://github.com/flutter/flutter.git "refs/tags/$FLUTTER_VERSION" | cut -f1)
           [ -n "$rev" ] || { echo "unknown tag $FLUTTER_VERSION"; exit 1; }
@@ -53,13 +54,25 @@ jobs:
       - name: Build ${{ matrix.platform }} engine
         run: ./scripts/build_${{ matrix.platform }}_local_engine.sh
 
-      - name: Package
+      - name: Build host engine tools
         run: |
           cd "$FITZING_ENGINE_ROOT/src/flutter/engine/src"
+          # gn for host_release_arm64 was configured by build_*_local_engine.sh (ensure script).
+          ninja -C out/host_release_arm64 -j"$NINJA_J" dart_sdk flutter_patched_sdk vm_platform.dill gen_snapshot sky_engine
+
+      - name: Build standalone dart2bytecode
+        run: |
+          engine_dart="$FITZING_ENGINE_ROOT/src/flutter/engine/src/out/host_release_arm64/dart-sdk/bin/dart"
+          cd "$FITZING_ENGINE_ROOT/src/flutter/engine/src/flutter/third_party/dart/pkg/dart2bytecode"
+          "$engine_dart" pub get
+          mkdir -p "$RUNNER_TEMP/dart2bytecode/bin"
+          "$engine_dart" compile exe bin/dart2bytecode.dart -o "$RUNNER_TEMP/dart2bytecode/bin/dart2bytecode"
+          echo "FITZING_DART2BYTECODE=$RUNNER_TEMP/dart2bytecode/bin/dart2bytecode" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: |
           name="fitzing-engine-$FLUTTER_VERSION-${{ matrix.platform }}-$FITZING_ENGINE_REVISION.tar.gz"
-          # shortcut: ships every out/ dir minus intermediates; trim to what the CLI's --local-engine needs once the CLI exists.
-          tar --exclude='obj' --exclude='gen' --exclude='*.ninja*' --exclude='.ninja_*' -czf "$RUNNER_TEMP/$name" out
-          ls -lh "$RUNNER_TEMP/$name"
+          ./scripts/package_engine.sh "$FITZING_ENGINE_ROOT/src/flutter/engine/src" ${{ matrix.platform }} "$RUNNER_TEMP/$name"
           echo "ASSET=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
 
       - name: Publish to release engine-${{ inputs.flutter_version }}

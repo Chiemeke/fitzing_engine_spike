@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build Android release engine after a successful monorepo sync_engine.sh.
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" # resolve before any cd
 ROOT="${FITZING_ENGINE_ROOT:-$HOME/Documents/fitzing_flutter_engine}"
 MONO="$ROOT/src/flutter"
 SRC="$MONO/engine/src"
@@ -18,8 +19,8 @@ if [[ ! -d "$ANDROID_SDK_ROOT" ]]; then
   exit 1
 fi
 
-OVERLAY="$(cd "$(dirname "$0")/.." && pwd)/engine_overlay"
-PATCHER="$(cd "$(dirname "$0")" && pwd)/apply_engine_overlay_patches.py"
+OVERLAY="$SCRIPT_DIR/../engine_overlay"
+PATCHER="$SCRIPT_DIR/apply_engine_overlay_patches.py"
 rsync -a "$OVERLAY/" "$SRC/flutter/"
 echo "==> applying Fitzing source patches (BUILD.gn + flutter_main / shell_holder)"
 python3 "$PATCHER" "$SRC/flutter"
@@ -49,9 +50,9 @@ echo "Built $SRC/$OUT"
 # VM / DDM changes rewrite the Dart snapshot hash. Flutter AOT-compiles the
 # app with gen_snapshot under android_release/darwin-x64 — keep it in lockstep.
 echo "==> ensure android-targeting gen_snapshot matches this engine"
-NINJA_J="${NINJA_J:-2}" bash "$(cd "$(dirname "$0")" && pwd)/ensure_android_gen_snapshots.sh"
+NINJA_J="${NINJA_J:-2}" bash "$SCRIPT_DIR/ensure_android_gen_snapshots.sh"
 
 echo "==> align Maven embedding POM versions with Flutter engine.stamp"
-bash "$(cd "$(dirname "$0")" && pwd)/ensure_android_maven_engine_rev.sh"
+bash "$SCRIPT_DIR/ensure_android_maven_engine_rev.sh"
 
 echo "OK: flutter --local-engine=android_release_arm64 --local-engine-host=host_release_arm64"
