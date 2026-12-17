@@ -86,7 +86,8 @@ chmod +x "$ANDROID_OUT/darwin-x64/gen_snapshot"
 
 # Also keep universal/ in place for zip_bundle / tooling that expects it.
 mkdir -p "$ANDROID_OUT/universal"
-cp -f "$SRC_SNAP" "$ANDROID_OUT/universal/gen_snapshot"
+[[ "$SRC_SNAP" -ef "$ANDROID_OUT/universal/gen_snapshot" ]] || \
+  cp -f "$SRC_SNAP" "$ANDROID_OUT/universal/gen_snapshot"
 chmod +x "$ANDROID_OUT/universal/gen_snapshot"
 
 libflutter=""
